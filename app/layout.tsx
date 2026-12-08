@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Aoboshi_One, Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { getCurrentUser } from "@/lib/auth";
 import { AppNav } from "@/components/nav/AppNav";
@@ -12,14 +12,6 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-});
-
-// 「目指す姿」の表示用。日本語グリフは unicode-range で分割配信されるため preload しない。
-const aoboshiOne = Aoboshi_One({
-  variable: "--font-aoboshi-one",
-  weight: "400",
-  subsets: ["latin"],
-  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -46,7 +38,7 @@ export default async function RootLayout({
   return (
     <html
       lang="ja"
-      className={`${geistSans.variable} ${geistMono.variable} ${aoboshiOne.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-zinc-950 text-zinc-100">
         {user ? (

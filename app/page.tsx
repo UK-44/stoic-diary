@@ -54,7 +54,7 @@ export default async function Home({
               </span>
             )}
           </div>
-          <p className="mt-3 whitespace-pre-line font-aoboshi text-2xl leading-relaxed text-zinc-50 md:text-3xl">
+          <p className="mt-3 whitespace-pre-line text-2xl font-semibold leading-relaxed text-zinc-50 md:text-3xl">
             {user.longTermGoal}
           </p>
         </section>
