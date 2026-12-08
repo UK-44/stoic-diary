@@ -45,21 +45,19 @@ export default async function Home({
       </header>
 
       {user.longTermGoal && (
-        <div className="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-3 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
-              長期目標
-            </span>
+        <section className="relative overflow-hidden rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/15 via-zinc-900 to-zinc-900 px-6 py-6 shadow-lg shadow-amber-950/20">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold tracking-widest text-amber-300">目指す姿</span>
             {user.longTermGoalDate && (
-              <span className="text-[11px] text-zinc-400">
+              <span className="text-xs text-amber-200/70">
                 〜 {dateToKey(user.longTermGoalDate)}
               </span>
             )}
           </div>
-          <p className="mt-1 whitespace-pre-line text-sm font-medium text-zinc-50">
+          <p className="mt-3 whitespace-pre-line font-aoboshi text-2xl leading-relaxed text-zinc-50 md:text-3xl">
             {user.longTermGoal}
           </p>
-        </div>
+        </section>
       )}
 
       <DiaryPane dateKey={selected}>

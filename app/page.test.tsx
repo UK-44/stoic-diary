@@ -113,7 +113,7 @@ describe("Home ページ", () => {
 
     await renderHome();
 
-    expect(screen.getByText("長期目標")).toBeInTheDocument();
+    expect(screen.getByText("目指す姿")).toBeInTheDocument();
     expect(screen.getByText("フルマラソン完走")).toBeInTheDocument();
     expect(screen.getByText("〜 2027-03-01")).toBeInTheDocument();
     expect(propsOf("diary-editor")).toMatchObject({
@@ -134,7 +134,7 @@ describe("Home ページ", () => {
   it("長期目標が無ければ表示しない", async () => {
     await renderHome();
 
-    expect(screen.queryByText("長期目標")).not.toBeInTheDocument();
+    expect(screen.queryByText("目指す姿")).not.toBeInTheDocument();
     expect(propsOf("diary-editor")).toMatchObject({ longTermGoal: null, longTermGoalDate: null });
   });
 });

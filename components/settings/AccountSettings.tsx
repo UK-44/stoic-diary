@@ -34,13 +34,13 @@ export function AccountSettings({
 
       <div className="flex flex-col gap-2">
         <label className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
-          長期目標
+          目指す姿
         </label>
         <textarea
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
           rows={3}
-          placeholder="長い目で目指したいこと（日々の目標とは別）"
+          placeholder="長い目で目指したい姿（日々の目標とは別）"
           className="w-full rounded border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-zinc-500"
         />
         <div className="flex items-center gap-2">
