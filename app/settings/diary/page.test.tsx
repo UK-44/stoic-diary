@@ -5,7 +5,7 @@ const { prisma } = vi.hoisted(() => ({
   prisma: { diaryComponent: { findMany: vi.fn() } },
 }));
 vi.mock("@/lib/db", () => ({ prisma }));
-vi.mock("@/lib/auth", () => ({ requireUser: vi.fn(async () => ({ id: "user-1" })) }));
+vi.mock("@/lib/auth", () => ({ requireUserId: vi.fn(async () => "user-1") }));
 vi.mock("@/components/settings/ComponentManager", () => ({
   ComponentManager: ({ components }: { components: unknown }) => (
     <pre data-testid="component-manager">{JSON.stringify(components)}</pre>

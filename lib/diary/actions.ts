@@ -2,25 +2,26 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireUserId } from "@/lib/auth";
 import { dateKeyToUtcDate, isDateKey } from "@/lib/date";
 import type { ComponentValue } from "./types";
 
 export type SaveDiaryInput = {
   dateKey: string;
   rating: number | null;
+  /** 変更した項目だけでよい（含まれない項目は保存済みの値のまま） */
   values: { componentId: string; value: ComponentValue }[];
 };
 
 export type SaveDiaryResult =
-  | { ok: true }
+  | { ok: true; /** 保存が確定した時刻（サーバー時刻・ms） */ savedAt: number }
   | { ok: false; error: string };
 
 /** 日記エントリを (userId, date) で upsert し、各コンポーネント値を保存する。 */
 export async function saveDiaryEntry(
   input: SaveDiaryInput,
 ): Promise<SaveDiaryResult> {
-  const user = await requireUser();
+  const userId = await requireUserId();
 
   if (!isDateKey(input.dateKey)) {
     return { ok: false, error: "日付の形式が不正です" };
@@ -34,9 +35,9 @@ export async function saveDiaryEntry(
   try {
     await prisma.$transaction(async (tx) => {
       const entry = await tx.diaryEntry.upsert({
-        where: { userId_date: { userId: user.id, date } },
+        where: { userId_date: { userId, date } },
         update: { rating: input.rating },
-        create: { userId: user.id, date, rating: input.rating },
+        create: { userId, date, rating: input.rating },
       });
 
       for (const { componentId, value } of input.values) {
@@ -52,7 +53,8 @@ export async function saveDiaryEntry(
     return { ok: false, error: "保存に失敗しました" };
   }
 
-  revalidatePath(`/diary/${input.dateKey}`);
+  const savedAt = Date.now();
+  // ブラウザが保持・先読みしている全ページ（Review / Search など）の古い内容も破棄される。
   revalidatePath("/");
-  return { ok: true };
+  return { ok: true, savedAt };
 }

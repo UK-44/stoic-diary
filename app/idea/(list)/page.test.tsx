@@ -6,7 +6,7 @@ const { prisma } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({ prisma }));
-vi.mock("@/lib/auth", () => ({ requireUser: vi.fn(async () => ({ id: "user-1" })) }));
+vi.mock("@/lib/auth", () => ({ requireUserId: vi.fn(async () => "user-1") }));
 
 import IdeaPage from "./page";
 

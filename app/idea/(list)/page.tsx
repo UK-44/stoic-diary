@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireUserId } from "@/lib/auth";
 import { StarRating } from "@/components/idea/StarRating";
 import { valueToPlainText } from "@/lib/diary/types";
 import type { IdeaLabel } from "@/lib/generated/prisma/enums";
@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic";
 const LABEL_TEXT: Record<IdeaLabel, string> = { FAMILY: "家族", WORK: "仕事", MAN: "Man" };
 
 export default async function IdeaPage() {
-  const user = await requireUser();
+  const userId = await requireUserId();
   const ideas = await prisma.idea.findMany({
-    where: { userId: user.id },
+    where: { userId },
     orderBy: { createdAt: "desc" },
   });
 

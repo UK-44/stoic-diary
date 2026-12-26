@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { WeekStrip } from "./WeekStrip";
 
@@ -8,6 +8,7 @@ const props = {
   selectedKey: "2026-09-24",
   todayKey: "2026-09-25",
   entryDates: ["2026-09-21", "2026-09-24"],
+  onSelect: () => {},
 };
 
 const dayLinks = () =>
@@ -110,5 +111,25 @@ describe("WeekStrip", () => {
     rerender(<WeekStrip {...props} selectedKey="2026-09-10" />);
 
     expect(dayLinks()[0]).toBe("/?d=2026-09-06");
+  });
+
+  it("日付を押すと、ページ遷移せずに選択を通知する", () => {
+    const onSelect = vi.fn();
+    render(<WeekStrip {...props} onSelect={onSelect} />);
+    const click = createEvent.click(dayLink("2026-09-22"));
+
+    fireEvent(dayLink("2026-09-22"), click);
+
+    expect(onSelect).toHaveBeenCalledWith("2026-09-22");
+    expect(click.defaultPrevented).toBe(true);
+  });
+
+  it("週を送ると、先読みのために表示中の週を通知する", async () => {
+    const onViewChange = vi.fn();
+    render(<WeekStrip {...props} onViewChange={onViewChange} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "前の週" }));
+
+    expect(onViewChange).toHaveBeenCalledWith("2026-09-17");
   });
 });

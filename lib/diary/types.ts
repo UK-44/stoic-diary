@@ -77,6 +77,27 @@ export type ResolvedForm = {
   components: ResolvedComponent[];
 };
 
+/** ある日の記入内容（componentId → 入力値）。 */
+export type DayData = {
+  rating: number | null;
+  values: Record<string, ComponentValue>;
+};
+
+/** Home の表示に必要なデータ一式（ある期間の全日付分）。 */
+export type DiaryHomeData = {
+  userId: string;
+  /** サーバーが DB を読み始めた時刻（ms）。これ以前の保存は必ず反映されている。 */
+  loadedAt: number;
+  today: string;
+  components: Pick<ResolvedComponent, "componentId" | "key" | "name" | "type" | "config">[];
+  /** 記入済みの日付 key（全期間） */
+  entryDates: string[];
+  /** `${componentId}:${habitId}` → チェックした日付 key（全期間） */
+  habitChecks: Record<string, string[]>;
+  /** 読み込んだ期間の日付 key → 記入内容（未記入の日は null） */
+  days: Record<string, DayData | null>;
+};
+
 type AnyConfig =
   | RichTextConfig
   | LabeledTextConfig

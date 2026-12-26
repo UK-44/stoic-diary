@@ -15,6 +15,7 @@ vi.mock("@/lib/ai/reflection", async (importOriginal) => ({
 vi.mock("@/components/diary/fields/RichTextEditor", () => import("@/test/RichTextEditorStub"));
 
 import { DiaryEditor } from "./DiaryEditor";
+import { resetDiaryStore } from "./diary-store";
 
 const component = (overrides: Partial<ResolvedComponent>): ResolvedComponent => ({
   componentId: "c",
@@ -65,7 +66,8 @@ const flushAutosave = () =>
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
-  saveDiaryEntry.mockResolvedValue({ ok: true });
+  resetDiaryStore();
+  saveDiaryEntry.mockResolvedValue({ ok: true, savedAt: 1 });
 });
 
 afterEach(() => {
@@ -158,7 +160,7 @@ describe("DiaryEditor（記入済みの日）", () => {
     expect(saveDiaryEntry).toHaveBeenCalledWith(expect.objectContaining({ rating: 4 }));
   });
 
-  it("固定メッセージ以外の全項目の値を保存する（未入力は空の値）", async () => {
+  it("変更した項目だけを保存する", async () => {
     renderEditor();
 
     fireEvent.change(screen.getByDisplayValue("<p>10km 走る</p>"), {
@@ -169,16 +171,22 @@ describe("DiaryEditor（記入済みの日）", () => {
     expect(saveDiaryEntry).toHaveBeenCalledWith({
       dateKey: "2026-09-24",
       rating: null,
-      values: [
-        { componentId: "goal", value: "<p>5km</p>" },
-        { componentId: "todo", value: [] },
-        { componentId: "memo", value: "<ul><li><p>旧メモ</p></li></ul>" },
-      ],
+      values: [{ componentId: "goal", value: "<p>5km</p>" }],
     });
   });
 
+  it("自動保存を待たずに画面を離れても、入力は保存される", async () => {
+    const { unmount } = renderEditor();
+
+    fireEvent.click(screen.getByRole("button", { name: "良い" }));
+    unmount();
+    await flushAutosave();
+
+    expect(saveDiaryEntry).toHaveBeenCalledWith(expect.objectContaining({ rating: 3 }));
+  });
+
   it("保存中は「保存中…」、完了したら「保存済み」を表示する", async () => {
-    let resolve!: (r: { ok: true }) => void;
+    let resolve!: (r: { ok: true; savedAt: number }) => void;
     saveDiaryEntry.mockReturnValue(new Promise((r) => (resolve = r)));
     renderEditor();
 
@@ -186,7 +194,7 @@ describe("DiaryEditor（記入済みの日）", () => {
     await flushAutosave();
     expect(screen.getByText("保存中…")).toBeInTheDocument();
 
-    await act(async () => resolve({ ok: true }));
+    await act(async () => resolve({ ok: true, savedAt: 1 }));
     expect(screen.getByText("保存済み")).toBeInTheDocument();
   });
 

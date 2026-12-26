@@ -2,14 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 const { logout } = vi.hoisted(() => ({ logout: vi.fn() }));
-vi.mock("@/lib/auth", () => ({ requireUser: vi.fn(async () => ({ id: "user-1" })) }));
 vi.mock("@/app/login/actions", () => ({ logout }));
 
 import SettingsPage from "./page";
 
 describe("Settings ページ", () => {
-  it("アカウント情報・日記の構成へのリンクを表示する", async () => {
-    render(await SettingsPage());
+  it("アカウント情報・日記の構成へのリンクを表示する", () => {
+    render(SettingsPage());
 
     expect(screen.getByRole("link", { name: /アカウント情報/ })).toHaveAttribute(
       "href",
@@ -21,8 +20,8 @@ describe("Settings ページ", () => {
     );
   });
 
-  it("ログアウトボタンを表示する", async () => {
-    render(await SettingsPage());
+  it("ログアウトボタンを表示する", () => {
+    render(SettingsPage());
 
     expect(screen.getByRole("button", { name: "ログアウト" })).toHaveAttribute("type", "submit");
   });

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireUserId } from "@/lib/auth";
 import { dateToKey } from "@/lib/date";
 import { previewFromValues, valueToPlainText, type ComponentValue } from "@/lib/diary/types";
 
@@ -11,41 +11,40 @@ export default async function SearchPage({
 }: {
   searchParams: Promise<{ q?: string; c?: string }>;
 }) {
-  const user = await requireUser();
+  const userId = await requireUserId();
   const { q = "", c = "" } = await searchParams;
   const keyword = q.trim().toLowerCase();
   const componentId = c.trim();
 
-  const components = await prisma.diaryComponent.findMany({
-    where: { userId: user.id },
-    orderBy: { order: "asc" },
-    select: { id: true, name: true },
-  });
-
   const hasQuery = keyword !== "" || componentId !== "";
 
-  const results = hasQuery
-    ? (
-        await prisma.diaryEntry.findMany({
+  const [components, entries] = await Promise.all([
+    prisma.diaryComponent.findMany({
+      where: { userId },
+      orderBy: { order: "asc" },
+      select: { id: true, name: true },
+    }),
+    hasQuery
+      ? prisma.diaryEntry.findMany({
           where: {
-            userId: user.id,
-            ...(componentId
-              ? { values: { some: { componentId } } }
-              : {}),
+            userId,
+            ...(componentId ? { values: { some: { componentId } } } : {}),
           },
           orderBy: { date: "desc" },
           include: { values: true },
           take: 200,
         })
-      ).filter((e) => {
-        if (keyword === "") return true;
-        const hay = e.values
-          .map((v) => valueToPlainText(v.value as ComponentValue))
-          .join(" ")
-          .toLowerCase();
-        return hay.includes(keyword);
-      })
-    : [];
+      : [],
+  ]);
+
+  const results = entries.filter((e) => {
+    if (keyword === "") return true;
+    const hay = e.values
+      .map((v) => valueToPlainText(v.value as ComponentValue))
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(keyword);
+  });
 
   return (
     <div className="flex flex-col gap-6">

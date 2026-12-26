@@ -12,6 +12,7 @@ const { prisma } = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => ({ prisma }));
 vi.mock("@/lib/auth", () => ({
+  requireUserId: vi.fn(async () => "user-1"),
   requireUser: vi.fn(async () => ({ id: "user-1", longTermGoal: null, longTermGoalDate: null })),
 }));
 vi.mock("@/components/review/PeriodReflection", () => ({
@@ -26,11 +27,26 @@ vi.mock("@/components/ai/AiReflectionButton", () => ({
 import ReviewPage from "./page";
 
 const utc = (key: string) => new Date(`${key}T00:00:00Z`);
-const entry = (key: string, rating: number | null, text = "") => ({
-  date: utc(key),
-  rating,
-  values: [{ value: text }],
-});
+type Entry = { key: string; rating: number | null; text: string };
+const entry = (key: string, rating: number | null, text = ""): Entry => ({ key, rating, text });
+type Checked = { key: string; componentId: string; value: Record<string, boolean> };
+
+/** 期間内のエントリと習慣のチェックを DB の返り値として用意する（エントリ ID は日付）。 */
+function mockDiary({ entries = [], habits = [] }: { entries?: Entry[]; habits?: Checked[] }) {
+  prisma.diaryEntry.findMany.mockImplementation(async ({ where }) => {
+    const rating = new Map<string, number | null>([
+      ...habits.map((h) => [h.key, null] as const),
+      ...entries.map((e) => [e.key, e.rating] as const),
+    ]);
+    return [...rating]
+      .map(([key, r]) => ({ id: key, date: utc(key), rating: r }))
+      .filter((e) => e.date >= where.date.gte && e.date <= where.date.lte);
+  });
+  prisma.diaryEntryValue.findMany.mockResolvedValue([
+    ...entries.map((e) => ({ entryId: e.key, componentId: "text", value: e.text })),
+    ...habits.map((h) => ({ entryId: h.key, componentId: h.componentId, value: h.value })),
+  ]);
+}
 
 async function renderReview(params: { period?: string; start?: string } = {}) {
   render(await ReviewPage({ searchParams: Promise.resolve(params) }));
@@ -122,12 +138,12 @@ describe("Review ページ（期間）", () => {
 
 describe("Review ページ（サマリー・日記一覧）", () => {
   it("記入日数と平均評価（小数 1 桁、未評価の日は除く）を表示する", async () => {
-    prisma.diaryEntry.findMany.mockResolvedValue([
+    mockDiary({ entries: [
       entry("2026-09-24", 4),
       entry("2026-09-22", 3),
       entry("2026-09-21", null),
       entry("2026-09-20", 3),
-    ]);
+    ] });
 
     await renderReview();
 
@@ -136,7 +152,7 @@ describe("Review ページ（サマリー・日記一覧）", () => {
   });
 
   it("評価のある日が無ければ平均評価は —", async () => {
-    prisma.diaryEntry.findMany.mockResolvedValue([entry("2026-09-24", null)]);
+    mockDiary({ entries: [entry("2026-09-24", null)] });
 
     await renderReview();
 
@@ -144,10 +160,10 @@ describe("Review ページ（サマリー・日記一覧）", () => {
   });
 
   it("期間内の日記を、その日へのリンクとして評価・プレビューつきで一覧表示する", async () => {
-    prisma.diaryEntry.findMany.mockResolvedValue([
+    mockDiary({ entries: [
       entry("2026-09-24", 4, "<p>10km 走った</p>"),
       entry("2026-09-22", null, "<p>休養</p>"),
-    ]);
+    ] });
 
     await renderReview();
 
@@ -192,7 +208,7 @@ describe("Review ページ（サマリー・日記一覧）", () => {
   });
 
   it("AI 振り返りのプロンプトに期間・指標・日記を含める", async () => {
-    prisma.diaryEntry.findMany.mockResolvedValue([entry("2026-09-24", 3, "<p>10km 走った</p>")]);
+    mockDiary({ entries: [entry("2026-09-24", 3, "<p>10km 走った</p>")] });
 
     await renderReview();
 
@@ -213,10 +229,10 @@ describe("Review ページ（習慣状況）", () => {
       ],
     },
   };
-  const checked = (key: string, value: Record<string, boolean>) => ({
-    componentId: "h",
+  const checked = (key: string, value: Record<string, boolean>, componentId = "h"): Checked => ({
+    key,
+    componentId,
     value,
-    entry: { date: utc(key) },
   });
 
   /** 習慣 1 件の行。 */
@@ -230,16 +246,15 @@ describe("Review ページ（習慣状況）", () => {
     await renderReview();
 
     expect(screen.queryByText("習慣状況")).not.toBeInTheDocument();
-    expect(prisma.diaryEntryValue.findMany).not.toHaveBeenCalled();
   });
 
   it("通算の達成日数から残り日数を出す（期間外の達成も数える）", async () => {
     prisma.diaryComponent.findMany.mockResolvedValue([habitComponent]);
-    prisma.diaryEntryValue.findMany.mockResolvedValue([
+    mockDiary({ habits: [
       checked("2026-08-01", { run: true }),
       checked("2026-09-21", { run: true, read: true }),
       checked("2026-09-22", { run: false }),
-    ]);
+    ] });
 
     await renderReview();
 
@@ -253,11 +268,11 @@ describe("Review ページ（習慣状況）", () => {
 
   it("目標日数に届いたら「目標達成」を表示する", async () => {
     prisma.diaryComponent.findMany.mockResolvedValue([habitComponent]);
-    prisma.diaryEntryValue.findMany.mockResolvedValue(
-      Array.from({ length: 21 }, (_, i) =>
+    mockDiary({
+      habits: Array.from({ length: 21 }, (_, i) =>
         checked(`2026-08-${String(i + 1).padStart(2, "0")}`, { run: true }),
       ),
-    );
+    });
 
     await renderReview();
 
@@ -267,11 +282,11 @@ describe("Review ページ（習慣状況）", () => {
 
   it("目標日数を超えて達成しても「目標達成」のまま（残りはマイナスにならない）", async () => {
     prisma.diaryComponent.findMany.mockResolvedValue([habitComponent]);
-    prisma.diaryEntryValue.findMany.mockResolvedValue(
-      Array.from({ length: 22 }, (_, i) =>
+    mockDiary({
+      habits: Array.from({ length: 22 }, (_, i) =>
         checked(`2026-08-${String(i + 1).padStart(2, "0")}`, { run: true }),
       ),
-    );
+    });
 
     await renderReview();
 
@@ -283,11 +298,11 @@ describe("Review ページ（習慣状況）", () => {
       habitComponent,
       { id: "h2", config: { habits: [{ id: "run", name: "筋トレ", difficulty: "EASY" }] } },
     ]);
-    prisma.diaryEntryValue.findMany.mockResolvedValue([
+    mockDiary({ habits: [
       checked("2026-09-21", { run: true }),
-      { componentId: "h2", value: { run: true }, entry: { date: utc("2026-09-22") } },
-      { componentId: "h2", value: { run: true }, entry: { date: utc("2026-09-23") } },
-    ]);
+      checked("2026-09-22", { run: true }, "h2"),
+      checked("2026-09-23", { run: true }, "h2"),
+    ] });
 
     await renderReview();
 
@@ -297,10 +312,10 @@ describe("Review ページ（習慣状況）", () => {
 
   it("この期間の達成日数には期間外の達成を含めない", async () => {
     prisma.diaryComponent.findMany.mockResolvedValue([habitComponent]);
-    prisma.diaryEntryValue.findMany.mockResolvedValue([
+    mockDiary({ habits: [
       checked("2026-08-01", { run: true }),
       checked("2026-09-21", { run: true }),
-    ]);
+    ] });
 
     await renderReview();
 
@@ -311,10 +326,10 @@ describe("Review ページ（習慣状況）", () => {
 
   it("期間内の日ごとに 達成 / 未達成 / 未来 を表示する", async () => {
     prisma.diaryComponent.findMany.mockResolvedValue([habitComponent]);
-    prisma.diaryEntryValue.findMany.mockResolvedValue([
+    mockDiary({ habits: [
       checked("2026-09-21", { run: true }),
       checked("2026-09-24", { run: true }),
-    ]);
+    ] });
 
     await renderReview();
 

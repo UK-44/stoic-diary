@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireUserId } from "@/lib/auth";
 import { IdeaForm } from "@/components/idea/IdeaForm";
 
 export const dynamic = "force-dynamic";
@@ -11,9 +11,9 @@ export default async function IdeaDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await requireUser();
+  const userId = await requireUserId();
   const { id } = await params;
-  const idea = await prisma.idea.findFirst({ where: { id, userId: user.id } });
+  const idea = await prisma.idea.findFirst({ where: { id, userId } });
   if (!idea) notFound();
 
   return (

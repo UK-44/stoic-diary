@@ -41,6 +41,13 @@ export function weekKeys(key: string): string[] {
   return Array.from({ length: 7 }, (_, i) => shiftDateKey(sunday, i));
 }
 
+/** from〜to（両端を含む）の全日付 key */
+export function rangeKeys(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let key = from; key <= to; key = shiftDateKey(key, 1)) out.push(key);
+  return out;
+}
+
 const WEEKDAY_JA = ["日", "月", "火", "水", "木", "金", "土"];
 
 /** key の曜日（日本語 1 文字） */

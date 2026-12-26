@@ -9,13 +9,17 @@ type Props = {
   todayKey: string;
   /** 記入済みの日付 key（全期間） */
   entryDates: string[];
+  /** 日付が選ばれたとき */
+  onSelect: (key: string) => void;
+  /** 表示する週が変わったとき（その週のデータの先読み用） */
+  onViewChange?: (key: string) => void;
 };
 
 /**
  * 週の日付ストリップ。左右スワイプ / 横スクロール / ‹ › で週単位に切替できる
- * （週送りはクライアント側で即時、日付タップでその日を読み込む）。
+ * （週送りも日付の選択もクライアント側で即時に行う）。
  */
-export function WeekStrip({ selectedKey, todayKey, entryDates }: Props) {
+export function WeekStrip({ selectedKey, todayKey, entryDates, onSelect, onViewChange }: Props) {
   // 表示中の週（選択日とは独立に動かせる）と、切替方向（本文と連動したスライド用）。
   const [viewDate, setViewDate] = useState(selectedKey);
   const [dir, setDir] = useState(0); // 1=翌週(右から) / -1=前週(左から)
@@ -31,8 +35,10 @@ export function WeekStrip({ selectedKey, todayKey, entryDates }: Props) {
   const wheelLock = useRef(false);
 
   const changeWeek = (d: number) => {
+    const next = shiftDateKey(viewDate, d * 7);
     setDir(d);
-    setViewDate((v) => shiftDateKey(v, d * 7));
+    setViewDate(next);
+    onViewChange?.(next);
   };
 
   function onTouchStart(e: React.TouchEvent) {
@@ -82,6 +88,13 @@ export function WeekStrip({ selectedKey, todayKey, entryDates }: Props) {
               key={key}
               href={`/?d=${key}`}
               scroll={false}
+              prefetch={false}
+              onClick={(e) => {
+                // 別タブで開く操作（⌘/Ctrl+クリックなど）は通常のリンクとして扱う。
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                onSelect(key);
+              }}
               className={`flex flex-col items-center gap-1 rounded-lg py-2 text-center transition-colors ${
                 selected ? "bg-zinc-800" : "hover:bg-zinc-900"
               }`}

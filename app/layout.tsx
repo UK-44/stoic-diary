@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { getCurrentUser } from "@/lib/auth";
 import { AppNav } from "@/components/nav/AppNav";
 
 const geistSans = Geist({
@@ -12,6 +11,7 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false, // 日付表示など一部でしか使わないので、初回表示と帯域を取り合わせない
 });
 
 export const metadata: Metadata = {
@@ -28,30 +28,26 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export default async function RootLayout({
+// ここで Cookie や DB を読むと全ページの表示がそれを待つため、レイアウトは静的に保つ。
+// 認証は proxy.ts と、データを読む各ページ・Server Action 側で行う。
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await getCurrentUser();
-
   return (
     <html
       lang="ja"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-zinc-950 text-zinc-100">
-        {user ? (
-          <div className="flex min-h-screen">
-            <AppNav />
-            {/* スマホは下部タブ分の余白を確保 */}
-            <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8 pb-24 md:px-8 md:pb-8">
-              {children}
-            </main>
-          </div>
-        ) : (
-          <main className="mx-auto w-full max-w-3xl px-5 py-8">{children}</main>
-        )}
+        <div className="flex min-h-screen">
+          <AppNav />
+          {/* スマホは下部タブ分の余白を確保 */}
+          <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8 pb-24 md:px-8 md:pb-8">
+            {children}
+          </main>
+        </div>
       </body>
     </html>
   );

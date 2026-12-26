@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
 import { IdeaForm } from "@/components/idea/IdeaForm";
 
-export const dynamic = "force-dynamic";
-
-export default async function NewIdeaPage() {
-  await requireUser();
+// ユーザーのデータを含まないので静的に配信する（未ログインは proxy.ts が /login へ送る）。
+export default function NewIdeaPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">

@@ -10,7 +10,7 @@ const { prisma, notFound } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({ prisma }));
-vi.mock("@/lib/auth", () => ({ requireUser: vi.fn(async () => ({ id: "user-1" })) }));
+vi.mock("@/lib/auth", () => ({ requireUserId: vi.fn(async () => "user-1") }));
 vi.mock("next/navigation", () => ({ notFound }));
 vi.mock("@/components/idea/IdeaForm", () => ({
   IdeaForm: ({ initial }: { initial: unknown }) => (

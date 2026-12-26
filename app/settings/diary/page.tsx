@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireUserId } from "@/lib/auth";
 import {
   ComponentManager,
   type ComponentRow,
@@ -15,9 +15,9 @@ import type {
 export const dynamic = "force-dynamic";
 
 export default async function DiarySettingsPage() {
-  const user = await requireUser();
+  const userId = await requireUserId();
   const components = await prisma.diaryComponent.findMany({
-    where: { userId: user.id },
+    where: { userId },
     orderBy: { order: "asc" },
   });
 

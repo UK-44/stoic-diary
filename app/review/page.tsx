@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireUser, requireUserId } from "@/lib/auth";
 import {
   addMonths,
   dateKeyToUtcDate,
@@ -35,7 +35,7 @@ export default async function ReviewPage({
 }: {
   searchParams: Promise<{ period?: string; start?: string }>;
 }) {
-  const user = await requireUser();
+  const userId = await requireUserId();
   const { period: p, start: s } = await searchParams;
   const periodType: PeriodType = p === "month" ? "MONTH" : "WEEK";
   const today = todayKey();
@@ -49,14 +49,44 @@ export default async function ReviewPage({
   const from = days[0];
   const to = days[days.length - 1];
 
-  const entries = await prisma.diaryEntry.findMany({
-    where: {
-      userId: user.id,
-      date: { gte: dateKeyToUtcDate(from), lte: dateKeyToUtcDate(to) },
-    },
-    orderBy: { date: "desc" },
-    select: { date: true, rating: true, values: { select: { value: true } } },
-  });
+  // DB 往復を直列に重ねないよう、必要なデータはすべて 1 回の並列取得で揃える。
+  // リレーションの include も往復が増えるので使わず、entryId で突き合わせる。
+  const period = { gte: dateKeyToUtcDate(from), lte: dateKeyToUtcDate(to) };
+  const [user, periodEntries, review, habitComponents, values] = await Promise.all([
+    requireUser(),
+    prisma.diaryEntry.findMany({
+      where: { userId, date: period },
+      orderBy: { date: "desc" },
+      select: { id: true, date: true, rating: true },
+    }),
+    prisma.periodReview.findUnique({
+      where: {
+        userId_periodType_periodStart: {
+          userId,
+          periodType,
+          periodStart: dateKeyToUtcDate(start),
+        },
+      },
+    }),
+    prisma.diaryComponent.findMany({
+      where: { userId, type: "HABIT" },
+      orderBy: { order: "asc" },
+    }),
+    // この期間の全項目の値（プレビュー用）と、全期間の習慣の値（通算日数用）。
+    prisma.diaryEntryValue.findMany({
+      where: {
+        entry: { userId },
+        OR: [{ entry: { date: period } }, { component: { type: "HABIT" } }],
+      },
+      select: { entryId: true, componentId: true, value: true },
+    }),
+  ]);
+
+  const dateByEntryId = new Map(periodEntries.map((e) => [e.id, dateToKey(e.date)]));
+  const entries = periodEntries.map((e) => ({
+    ...e,
+    values: values.filter((v) => v.entryId === e.id),
+  }));
 
   const ratingByDay = new Map(
     entries.map((e) => [dateToKey(e.date), e.rating ?? null]),
@@ -69,43 +99,19 @@ export default async function ReviewPage({
       ? (rated.reduce((sum, e) => sum + (e.rating ?? 0), 0) / rated.length).toFixed(1)
       : "—";
 
-  const review = await prisma.periodReview.findUnique({
-    where: {
-      userId_periodType_periodStart: {
-        userId: user.id,
-        periodType,
-        periodStart: dateKeyToUtcDate(start),
-      },
-    },
-  });
-
   // 習慣状況: 各習慣の通算達成日数と、この期間での達成日数を集計する。
-  const habitComponents = await prisma.diaryComponent.findMany({
-    where: { userId: user.id, type: "HABIT" },
-    orderBy: { order: "asc" },
-  });
-  const habitValues =
-    habitComponents.length > 0
-      ? await prisma.diaryEntryValue.findMany({
-          where: {
-            componentId: { in: habitComponents.map((c) => c.id) },
-            entry: { userId: user.id },
-          },
-          select: { componentId: true, value: true, entry: { select: { date: true } } },
-        })
-      : [];
   const habitStatuses = habitComponents.flatMap((c) => {
     const habits = (c.config as HabitConfig).habits ?? [];
     return habits.map((h) => {
       const targetDays = HABIT_TARGET_DAYS[h.difficulty];
       let total = 0;
       const checkedKeys = new Set<string>();
-      for (const v of habitValues) {
+      for (const v of values) {
         if (v.componentId !== c.id) continue;
         if ((v.value as HabitValue | null)?.[h.id] !== true) continue;
         total += 1;
-        const key = dateToKey(v.entry.date);
-        if (key >= from && key <= to) checkedKeys.add(key);
+        const key = dateByEntryId.get(v.entryId);
+        if (key) checkedKeys.add(key);
       }
       // 期間内の各日の達成状況（done=達成 / miss=未達成 / future=未来日）。
       const daily = days.map((key) => ({
@@ -183,11 +189,11 @@ export default async function ReviewPage({
 
       {/* 期間ナビ */}
       <div className="flex items-center justify-between text-sm">
-        <Link href={base(prevStart)} className="text-zinc-400 hover:text-zinc-100">
+        <Link prefetch href={base(prevStart)} className="text-zinc-400 hover:text-zinc-100">
           ← 前へ
         </Link>
         <span className="font-medium">{periodLabel}</span>
-        <Link href={base(nextStart)} className="text-zinc-400 hover:text-zinc-100">
+        <Link prefetch href={base(nextStart)} className="text-zinc-400 hover:text-zinc-100">
           次へ →
         </Link>
       </div>
@@ -311,6 +317,7 @@ export default async function ReviewPage({
 function Tab({ href, label, active }: { href: string; label: string; active: boolean }) {
   return (
     <Link
+      prefetch
       href={href}
       className={`rounded-full px-3 py-1 ${
         active ? "bg-zinc-200 text-zinc-900" : "text-zinc-400 hover:text-zinc-100"

@@ -14,7 +14,7 @@ const { prisma, tx, revalidatePath } = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/db", () => ({ prisma }));
-vi.mock("@/lib/auth", () => ({ requireUser: vi.fn(async () => ({ id: "user-1" })) }));
+vi.mock("@/lib/auth", () => ({ requireUserId: vi.fn(async () => "user-1") }));
 vi.mock("next/cache", () => ({ revalidatePath }));
 
 import { saveDiaryEntry, type SaveDiaryInput } from "./actions";
@@ -52,7 +52,7 @@ describe("saveDiaryEntry", () => {
   it.each([1, 4, null])("総合評価 %s は保存できる", async (rating) => {
     const result = await saveDiaryEntry(input({ rating }));
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, savedAt: expect.any(Number) });
   });
 
   it("ログイン中ユーザーのその日のエントリを upsert する", async () => {

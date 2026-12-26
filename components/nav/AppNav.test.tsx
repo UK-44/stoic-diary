@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 
 const { pathname } = vi.hoisted(() => ({ pathname: { current: "/" } }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
@@ -51,5 +51,24 @@ describe("AppNav", () => {
     render(<AppNav />);
 
     expect(activeLabels()).toEqual(["Search"]);
+  });
+
+  it("ログイン画面では表示しない", () => {
+    pathname.current = "/login";
+    render(<AppNav />);
+
+    expect(screen.queryAllByRole("link")).toEqual([]);
+  });
+
+  it("Home 表示中に Home を押すと、通信せず今日の日付（/）に戻す", () => {
+    window.history.replaceState(null, "", "/?d=2026-09-20");
+    render(<AppNav />);
+    const home = screen.getAllByRole("link", { name: "Home" })[0];
+    const click = createEvent.click(home);
+
+    fireEvent(home, click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(window.location.search).toBe("");
   });
 });

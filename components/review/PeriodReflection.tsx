@@ -14,6 +14,9 @@ export type ReviewFields = {
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
+/** まだ保存が終わっていない入力。保存前にページを離れて戻っても消えないよう保持する。 */
+const drafts = new Map<string, ReviewFields>();
+
 export function PeriodReflection({
   periodType,
   periodStart,
@@ -23,34 +26,45 @@ export function PeriodReflection({
   periodStart: string;
   initial: ReviewFields;
 }) {
-  const [fields, setFields] = useState<ReviewFields>(initial);
+  const draftKey = `${periodType}:${periodStart}`;
+  const [fields, setFields] = useState<ReviewFields>(() => drafts.get(draftKey) ?? initial);
   const [status, setStatus] = useState<SaveStatus>("idle");
 
-  const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const goalLabel = periodType === "WEEK" ? "週間目標" : "月間目標";
 
   async function save() {
+    timer.current = null;
+    const draft = drafts.get(draftKey);
+    if (!draft) return;
     setStatus("saving");
-    const r = await savePeriodReview({ periodType, periodStart, ...fields });
-    setStatus(r.ok ? "saved" : "error");
+    const r = await savePeriodReview({ periodType, periodStart, ...draft }).catch(() => null);
+    if (r?.ok && drafts.get(draftKey) === draft) drafts.delete(draftKey);
+    setStatus(r?.ok ? "saved" : "error");
   }
 
-  // 変更があれば 800ms デバウンスで自動保存する。
+  // 自動保存を待たずにページや期間を切り替えたら、その場で保存する。
+  const saveRef = useRef(save);
   useEffect(() => {
-    if (!dirty.current) return;
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(save, 800);
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields]);
+    saveRef.current = save;
+  });
+  useEffect(
+    () => () => {
+      if (!timer.current) return;
+      clearTimeout(timer.current);
+      void saveRef.current();
+    },
+    [],
+  );
 
+  // 変更があれば 800ms デバウンスで自動保存する。
   function set(key: keyof ReviewFields, value: string) {
-    dirty.current = true;
-    setFields((prev) => ({ ...prev, [key]: value }));
+    const next = { ...(drafts.get(draftKey) ?? fields), [key]: value };
+    drafts.set(draftKey, next);
+    setFields(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void saveRef.current(), 800);
   }
 
   return (

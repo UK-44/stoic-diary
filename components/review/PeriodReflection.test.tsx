@@ -92,4 +92,17 @@ describe("PeriodReflection", () => {
 
     expect(screen.getByText("保存に失敗しました")).toBeInTheDocument();
   });
+
+  it("自動保存を待たずに離れたらすぐ保存し、保存前に戻っても入力が残っている", async () => {
+    savePeriodReview.mockReturnValue(new Promise(() => {}));
+    const props = { periodType: "WEEK", periodStart: "2026-09-13", initial } as const;
+    const { unmount } = render(<PeriodReflection {...props} />);
+
+    fireEvent.change(screen.getByLabelText("この週の目標"), { target: { value: "<p>早寝</p>" } });
+    unmount();
+    expect(savePeriodReview).toHaveBeenCalledWith(expect.objectContaining({ goal: "<p>早寝</p>" }));
+
+    render(<PeriodReflection {...props} />);
+    expect(screen.getByLabelText("この週の目標")).toHaveValue("<p>早寝</p>");
+  });
 });

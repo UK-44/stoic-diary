@@ -1,12 +1,8 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
 import { logout } from "@/app/login/actions";
 
-export const dynamic = "force-dynamic";
-
-export default async function SettingsPage() {
-  await requireUser();
-
+// ユーザーのデータを含まないので静的に配信する（未ログインは proxy.ts が /login へ送る）。
+export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xl font-bold tracking-tight">Settings</h1>
@@ -31,6 +27,7 @@ export default async function SettingsPage() {
 function MenuLink({ href, title, desc }: { href: string; title: string; desc: string }) {
   return (
     <Link
+      prefetch
       href={href}
       className="flex items-center justify-between border-b border-zinc-800 px-4 py-3 last:border-b-0 hover:bg-zinc-900"
     >

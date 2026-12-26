@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { saveDiaryEntry } from "@/lib/diary/actions";
+import { useState, useSyncExternalStore } from "react";
 import {
   emptyValueFor,
   normalizeValue,
@@ -15,6 +14,7 @@ import {
   type ResolvedComponent,
   type ResolvedForm,
 } from "@/lib/diary/types";
+import { editDay, getServerState, getState, subscribe, type SaveStatus } from "./diary-store";
 import { RichTextEditor } from "./fields/RichTextEditor";
 import { LabeledText } from "./fields/LabeledText";
 import { FixedMessage } from "./fields/FixedMessage";
@@ -35,7 +35,6 @@ type Props = {
 };
 
 const RATING_LABELS = ["", "悪い", "普通", "良い", "最高"];
-type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 export function DiaryEditor({
   dateKey,
@@ -50,40 +49,16 @@ export function DiaryEditor({
   const [values, setValues] = useState<Record<string, ComponentValue>>(() =>
     initValues(form.components),
   );
-  const [status, setStatus] = useState<SaveStatus>("idle");
-
-  const dirty = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // 変更があれば 800ms デバウンスで自動保存する。
-  useEffect(() => {
-    if (!dirty.current) return;
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(save, 800);
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rating, values]);
-
-  async function save() {
-    setStatus("saving");
-    const payload = form.components
-      .filter((c) => c.type !== "FIXED_MESSAGE")
-      .map((c) => ({ componentId: c.componentId, value: values[c.componentId] }));
-    const r = await saveDiaryEntry({ dateKey, rating, values: payload });
-    setStatus(r.ok ? "saved" : "error");
-    // 注: 週ストリップの記入済みドットは次回ナビゲーション時に反映される
-    // （保存ごとに router.refresh() で全再描画すると重いため行わない）。
-  }
-
-  function markDirty() {
-    dirty.current = true;
-  }
+  // 保存はストアが受け持つ（日付やページを切り替えても、待機中の自動保存が失われない）。
+  const status = useSyncExternalStore(
+    subscribe,
+    () => getState().status[dateKey] ?? "idle",
+    () => getServerState().status[dateKey] ?? "idle",
+  );
 
   function setValue(componentId: string, next: ComponentValue) {
-    markDirty();
     setValues((prev) => ({ ...prev, [componentId]: next }));
+    editDay(dateKey, { values: { [componentId]: next } });
   }
 
   if (!started) {
@@ -93,8 +68,7 @@ export function DiaryEditor({
         <button
           onClick={() => {
             setStarted(true);
-            markDirty();
-            save();
+            editDay(dateKey, {}, { immediate: true });
           }}
           className="rounded-full bg-zinc-100 px-6 py-2.5 text-sm font-medium text-zinc-900 hover:bg-white"
         >
@@ -114,8 +88,9 @@ export function DiaryEditor({
               key={n}
               type="button"
               onClick={() => {
-                markDirty();
-                setRating(rating === n ? null : n);
+                const next = rating === n ? null : n;
+                setRating(next);
+                editDay(dateKey, { rating: next });
               }}
               className={`flex-1 rounded-lg border px-3 py-2 text-sm transition-colors ${rating === n
                 ? "border-zinc-300 bg-zinc-200 text-zinc-900"

@@ -1,0 +1,241 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { DayData, DiaryHomeData } from "@/lib/diary/types";
+
+const { search, saveDiaryEntry } = vi.hoisted(() => ({
+  search: { current: "" },
+  saveDiaryEntry: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(search.current),
+}));
+vi.mock("@/lib/diary/actions", () => ({ saveDiaryEntry }));
+vi.mock("@/components/diary/fields/RichTextEditor", () => import("@/test/RichTextEditorStub"));
+
+import { DiaryHome } from "./DiaryHome";
+import { editDay, flushSaves, getState, receive, resetDiaryStore } from "./diary-store";
+
+const day = (text: string, rating: number | null = null): DayData => ({
+  rating,
+  values: { c1: text },
+});
+const payload = (overrides: Partial<DiaryHomeData> = {}): DiaryHomeData => ({
+  userId: "user-1",
+  loadedAt: 100,
+  today: "2026-09-24",
+  components: [{ componentId: "c1", key: "memo", name: "メモ", type: "RICH_TEXT", config: {} }],
+  entryDates: ["2026-09-21", "2026-09-24"],
+  habitChecks: {},
+  days: {
+    "2026-09-21": day("月曜", 4),
+    "2026-09-22": null,
+    "2026-09-24": day("木曜"),
+  },
+  ...overrides,
+});
+
+const fetchMock = vi.fn();
+const respond = (data: DiaryHomeData) =>
+  fetchMock.mockResolvedValue({ ok: true, redirected: false, json: async () => data });
+
+const element = (initial = payload()) => (
+  <DiaryHome initial={initial} longTermGoal="完走" longTermGoalDate="2027-03-01" />
+);
+async function renderHome(d = "", initial = payload()) {
+  search.current = d && `d=${d}`;
+  const view = render(element(initial));
+  await act(async () => {});
+  const go = async (next: string) => {
+    search.current = `d=${next}`;
+    view.rerender(element(initial));
+    await act(async () => {});
+  };
+  return { ...view, go };
+}
+const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  resetDiaryStore();
+  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockReturnValue(new Promise(() => {}));
+  saveDiaryEntry.mockResolvedValue({ ok: true, savedAt: 200 });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("DiaryHome（表示と日付の切り替え）", () => {
+  it("?d= が無ければ今日を、長期目標つきで表示する", async () => {
+    await renderHome();
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("9月24日 (木)");
+    expect(screen.getByDisplayValue("木曜")).toBeInTheDocument();
+    expect(screen.getByText("完走")).toBeInTheDocument();
+    expect(screen.getByText("〜 2027-03-01")).toBeInTheDocument();
+  });
+
+  it("読み込み済みの日は、通信の完了を待たずに切り替わる", async () => {
+    const { go } = await renderHome(); // fetch は完了しない
+
+    await go("2026-09-21");
+    expect(screen.getByDisplayValue("月曜")).toBeInTheDocument();
+    await go("2026-09-22");
+    expect(screen.getByText("この日の日記はまだありません。")).toBeInTheDocument();
+  });
+
+  it("日付を押すと URL だけを書き換える", async () => {
+    await renderHome();
+
+    fireEvent.click(screen.getByRole("link", { name: /21/ }));
+
+    expect(window.location.search).toBe("?d=2026-09-21");
+  });
+
+  it("未読み込みの日は骨組みを出し、届いたら表示する", async () => {
+    let resolve!: (r: unknown) => void;
+    fetchMock.mockReturnValue(new Promise((r) => (resolve = r)));
+    const { container } = await renderHome("2026-08-05");
+    expect(container.querySelector("[aria-busy]")).toBeInTheDocument();
+
+    const data = payload({ loadedAt: 150, days: { "2026-08-05": day("8月") } });
+    await act(async () => resolve({ ok: true, redirected: false, json: async () => data }));
+
+    expect(screen.getByDisplayValue("8月")).toBeInTheDocument();
+  });
+
+  it("取得に失敗したら再読み込みできる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockRejectedValue(new Error("offline"));
+    await renderHome("2026-08-05");
+    expect(screen.getByText("日記を読み込めませんでした。")).toBeInTheDocument();
+
+    respond(payload({ loadedAt: 150, days: { "2026-08-05": day("8月") } }));
+    fireEvent.click(screen.getByRole("button", { name: "再読み込み" }));
+    await act(async () => {});
+
+    expect(screen.getByDisplayValue("8月")).toBeInTheDocument();
+  });
+});
+
+describe("DiaryHome（編集とサーバーデータの突き合わせ）", () => {
+  const type = (from: string, to: string) =>
+    fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } });
+
+  it("保存を待たずに日付を切り替えても、入力は残り、保存もされる", async () => {
+    const { go } = await renderHome();
+
+    type("木曜", "編集");
+    await go("2026-09-21");
+    await go("2026-09-24");
+    expect(screen.getByDisplayValue("編集")).toBeInTheDocument();
+
+    await wait(800);
+    expect(saveDiaryEntry).toHaveBeenCalledWith({
+      dateKey: "2026-09-24",
+      rating: null,
+      values: [{ componentId: "c1", value: "編集" }],
+    });
+  });
+
+  it("未保存の編集は、後から届いたサーバーデータで上書きしない", async () => {
+    await renderHome();
+
+    type("木曜", "編集");
+    act(() => receive(payload({ loadedAt: 999 })));
+
+    expect(screen.getByDisplayValue("編集")).toBeInTheDocument();
+  });
+
+  it("保存より前に読まれた古いデータでは巻き戻らない", async () => {
+    await renderHome();
+
+    type("木曜", "編集");
+    await wait(800); // savedAt = 200
+    act(() => receive(payload({ loadedAt: 199 })));
+
+    expect(screen.getByDisplayValue("編集")).toBeInTheDocument();
+  });
+
+  it("保存後に同じ内容が届いても、入力中の欄を作り直さない", async () => {
+    await renderHome();
+    type("木曜", "編集");
+    await wait(800);
+    const field = screen.getByDisplayValue("編集");
+
+    act(() => receive(payload({ loadedAt: 300, days: { "2026-09-24": day("編集") } })));
+
+    expect(screen.getByDisplayValue("編集")).toBe(field);
+  });
+
+  it("別端末での編集が届いたら表示に反映する", async () => {
+    await renderHome();
+
+    act(() => receive(payload({ loadedAt: 300, days: { "2026-09-24": day("別端末") } })));
+
+    expect(screen.getByDisplayValue("別端末")).toBeInTheDocument();
+  });
+
+  it("別のユーザーのデータが届いたら、前のユーザーの日記を残さない", async () => {
+    await renderHome();
+
+    act(() => receive(payload({ userId: "user-2", loadedAt: 50, days: {} })));
+
+    expect(getState().days).toEqual({});
+  });
+
+  it("日記を書き始めた日には記入済みの印が付く", async () => {
+    await renderHome("2026-09-22");
+    const link = screen.getByRole("link", { name: /22/ });
+    expect(link.querySelector(".bg-emerald-400")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "日記を書く" }));
+    await act(async () => {});
+
+    expect(link.querySelector(".bg-emerald-400")).not.toBeNull();
+  });
+});
+
+describe("diary-store（自動保存）", () => {
+  it("保存に失敗した変更は、次の保存でまとめて送り直す", async () => {
+    saveDiaryEntry.mockRejectedValueOnce(new Error("offline"));
+    editDay("2026-09-24", { values: { c1: "A" } }, { immediate: true });
+    await wait(0);
+    expect(getState().status["2026-09-24"]).toBe("error");
+
+    editDay("2026-09-24", { values: { c2: "B" } }, { immediate: true });
+    await wait(0);
+
+    expect(saveDiaryEntry.mock.calls[1][0].values).toEqual([
+      { componentId: "c1", value: "A" },
+      { componentId: "c2", value: "B" },
+    ]);
+    expect(getState().status["2026-09-24"]).toBe("saved");
+  });
+
+  it("保存中の変更は、完了を待ってから最新の内容を送る", async () => {
+    let resolve!: (r: unknown) => void;
+    saveDiaryEntry.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    editDay("2026-09-24", { values: { c1: "A" } }, { immediate: true });
+    editDay("2026-09-24", { values: { c1: "B" } });
+    await wait(800);
+    expect(saveDiaryEntry).toHaveBeenCalledTimes(1);
+
+    resolve({ ok: true, savedAt: 200 });
+    await wait(0);
+
+    expect(saveDiaryEntry).toHaveBeenCalledTimes(2);
+    expect(saveDiaryEntry.mock.calls[1][0].values).toEqual([{ componentId: "c1", value: "B" }]);
+  });
+
+  it("アプリを裏に回すときは、待機中の変更をすぐ保存する", () => {
+    editDay("2026-09-24", { rating: 2 });
+
+    flushSaves();
+
+    expect(saveDiaryEntry).toHaveBeenCalledWith({ dateKey: "2026-09-24", rating: 2, values: [] });
+  });
+});
