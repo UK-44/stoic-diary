@@ -206,20 +206,24 @@ function MobileListBar({ editor }: { editor: Editor }) {
     const vv = window.visualViewport;
     if (!vv) return;
     const update = () => {
-      // キーボードが占める高さ（= レイアウト下端と表示領域下端の差）だけ持ち上げる。
-      const offset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      if (ref.current) ref.current.style.transform = `translateY(-${offset}px)`;
+      // 見えている範囲（キーボードを除いた領域）の下端に、バーの下端を合わせる。
+      // window.innerHeight はキーボードの分だけ縮むことがあり、下端からの逆算に使うと
+      // バーがキーボードの裏に隠れるため、上端からの位置だけで決める。
+      const bottom = vv.offsetTop + vv.height;
+      if (ref.current) ref.current.style.transform = `translateY(calc(${bottom}px - 100%))`;
     };
     update();
     vv.addEventListener("resize", update);
     vv.addEventListener("scroll", update);
+    // ページ自体のスクロールでは visualViewport 側のイベントが来ないことがある。
+    window.addEventListener("scroll", update, { passive: true });
     return () => {
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
+      window.removeEventListener("scroll", update);
     };
   }, []);
 
-  // タップでキャレット（フォーカス）が外れないよう onMouseDown で preventDefault。
   const run = (sink: boolean) => {
     const chain = editor.chain().focus();
     (sink ? chain.sinkListItem("listItem") : chain.liftListItem("listItem")).run();
@@ -230,7 +234,10 @@ function MobileListBar({ editor }: { editor: Editor }) {
   return createPortal(
     <div
       ref={ref}
-      className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-zinc-700 bg-zinc-900 px-3 py-2 md:hidden"
+      // ボタンの隙間も含め、どこを押してもエディタのフォーカスを外さない（外れるとバーが消える）。
+      onMouseDown={(e) => e.preventDefault()}
+      // 画面幅ではなく操作方法で判定する（iPhone の横向きや iPad でも必要なため）。
+      className="fixed inset-x-0 top-0 z-20 flex gap-2 border-t border-zinc-700 bg-zinc-900 px-3 py-2 pointer-fine:hidden"
     >
       <ListLevelBtn onClick={() => run(false)}>
         <span aria-hidden>←</span>
@@ -253,7 +260,6 @@ function ListLevelBtn({
   return (
     <button
       type="button"
-      onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-zinc-700 text-sm text-zinc-200 transition-colors active:bg-zinc-800"
     >
