@@ -41,6 +41,8 @@ model User {
   entries       DiaryEntry[]
   periodReviews PeriodReview[]
   ideas         Idea[]
+  notifications     Notification[]
+  pushSubscriptions PushSubscription[]
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 }
@@ -116,4 +118,33 @@ model DiaryEntryValue {
   component   DiaryComponent @relation(fields: [componentId], references: [id], onDelete: Cascade)
 
   @@unique([entryId, componentId])
+}
+
+/// 毎日決まった時刻に送る通知（文言と時刻はユーザーが設定する）
+model Notification {
+  id         String   @id @default(cuid())
+  userId     String
+  message    String
+  time       String // 送信時刻 "HH:MM"（JST）
+  enabled    Boolean  @default(true)
+  nextSendAt DateTime // 次に送る日時。送信・編集のたびに計算し直す
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+  @@index([enabled, nextSendAt])
+}
+
+/// 通知の送り先（通知を許可した端末ごとに 1 件）
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

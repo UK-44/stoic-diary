@@ -5,7 +5,8 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 // 認証不要のパス（ここ以外は未ログインだと /login へ飛ばす）。
-const PUBLIC_PATHS = ["/login", "/auth"];
+// 通知の送信 API は定期実行から呼ばれるため、ログインではなく CRON_SECRET で認証する。
+const PUBLIC_PATHS = ["/login", "/auth", "/api/notifications/send"];
 
 /** セッションを更新しつつ、未認証アクセスを /login にリダイレクトする。 */
 export async function updateSession(request: NextRequest) {
