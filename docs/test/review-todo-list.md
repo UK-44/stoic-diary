@@ -14,12 +14,20 @@
 - [x] 期間: 指標（記入日数・平均評価）を含める
 - [x] 期間: 習慣は達成済みと未達成で書き分ける
 - [x] 期間: 本文の無い日記は「（本文なし）」と書く
-- [x] openChatGptReflection はプロンプトをコピーして ChatGPT を新しいタブで開く
+- [x] askClaude: Mac ではプロンプトをコピーして Claude を新しいタブで開く
+- [x] askClaude: iPhone / iPad ではコピーが終わってからショートカット「AskClaude」を実行する
+- [x] askClaude: ショートカットの終了後は /reflection に戻す（成功・失敗とも）
+- [x] askClaude: iPhone でコピーに失敗したらショートカットを実行しない
 
 ## AI 振り返りボタン（components/ai/AiReflectionButton.tsx）
-- [x] 押すとプロンプトをコピーしたことを表示し、2.5 秒後に元に戻す
+- [x] 押すと結果（送信・コピー・失敗）を表示し、2.5 秒後に元に戻す
 - [x] buildPrompt があれば押した時点で組み立てる
 - [x] プロンプトが空なら何もしない
+
+## AI 振り返りの回答（components/ai/ReflectionResult.tsx, ReflectionAnswer.tsx）
+- [x] ショートカットから戻った回答を、見出し・箇条書き・段落に分けて表示する
+- [x] 失敗ならエラー内容、回答が無ければその旨を表示する
+- [x] HTML は文字として表示する
 
 ## 評価の推移（components/review/RatingTrend.tsx）
 - [x] 日ごとに評価に応じた色の棒を出す（未評価は薄く）

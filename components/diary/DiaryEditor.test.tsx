@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ResolvedComponent, ResolvedForm } from "@/lib/diary/types";
 
-const { saveDiaryEntry, openChatGptReflection } = vi.hoisted(() => ({
+const { saveDiaryEntry, askClaude } = vi.hoisted(() => ({
   saveDiaryEntry: vi.fn(),
-  openChatGptReflection: vi.fn(),
+  askClaude: vi.fn().mockResolvedValue("copied"),
 }));
 
 vi.mock("@/lib/diary/actions", () => ({ saveDiaryEntry }));
 vi.mock("@/lib/ai/reflection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai/reflection")>()),
-  openChatGptReflection,
+  askClaude,
 }));
 vi.mock("@/components/diary/fields/RichTextEditor", () => import("@/test/RichTextEditorStub"));
 
@@ -211,13 +211,15 @@ describe("DiaryEditor（記入済みの日）", () => {
     expect(screen.getByText("保存に失敗しました")).toBeInTheDocument();
   });
 
-  it("AI 振り返りは押した時点の入力と長期目標からプロンプトを作る", () => {
+  it("AI 振り返りは押した時点の入力と長期目標からプロンプトを作る", async () => {
     renderEditor();
 
     fireEvent.click(screen.getByRole("button", { name: "悪い" }));
-    fireEvent.click(screen.getByRole("button", { name: /AI振り返り/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /AI振り返り/ }));
+    });
 
-    const prompt = openChatGptReflection.mock.calls[0][0] as string;
+    const prompt = askClaude.mock.calls[0][0] as string;
     expect(prompt).toContain("フルマラソン完走（〜2027-03-01）");
     expect(prompt).toContain("総合評価: 悪い");
     expect(prompt).toContain("【今日の目標】\n10km 走る");

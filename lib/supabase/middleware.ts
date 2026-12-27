@@ -6,7 +6,9 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 // 認証不要のパス（ここ以外は未ログインだと /login へ飛ばす）。
 // 通知の送信 API は定期実行から呼ばれるため、ログインではなく CRON_SECRET で認証する。
-const PUBLIC_PATHS = ["/login", "/auth", "/api/notifications/send"];
+// /reflection はショートカットからの戻り先。Safari 側（未ログイン）で開いても回答を読めるようにする
+// （URL の回答を表示するだけで、日記のデータは読まない）。
+const PUBLIC_PATHS = ["/login", "/auth", "/api/notifications/send", "/reflection"];
 
 /** セッションを更新しつつ、未認証アクセスを /login にリダイレクトする。 */
 export async function updateSession(request: NextRequest) {

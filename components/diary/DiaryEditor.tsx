@@ -116,7 +116,7 @@ export function DiaryEditor({
 
       <SaveIndicator status={status} />
 
-      {/* 最下部: 今日の入力内容と長期目標を ChatGPT に渡して振り返る */}
+      {/* 最下部: 今日の入力内容と長期目標を Claude に渡して振り返る */}
       <AiReflectionButton
         buildPrompt={() =>
           buildDailyPrompt({

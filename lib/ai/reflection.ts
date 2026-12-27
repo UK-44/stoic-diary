@@ -5,19 +5,50 @@ import {
   type ComponentValue,
   type ShingitaiValue,
 } from "@/lib/diary/types";
+import { isIos } from "@/lib/device";
 import type { PeriodType } from "@/lib/generated/prisma/enums";
 
 // 日次の総合評価ラベル（DiaryEditor と揃える）。
 const DAILY_RATING_LABELS = ["", "悪い", "普通", "良い", "最高"];
 
+/** iPhone 側で用意しておくショートカットの名前（変えるとショートカットが見つからなくなる）。 */
+export const SHORTCUT_NAME = "AskClaude";
+
+/** クリップボードの内容を渡して実行し、終わったら回答（result）付きで /reflection を開かせる URL。 */
+function shortcutUrl(origin: string): string {
+  const back = encodeURIComponent(`${origin}/reflection`);
+  return `shortcuts://x-callback-url/run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}&input=clipboard&x-success=${back}&x-error=${back}`;
+}
+
+export type ReflectionResult = "shortcut" | "copied" | "failed";
+
 /**
- * 振り返りプロンプト（全文）をクリップボードへコピーし、ChatGPT を新規タブで開く。
- * URL には載せない（長文 + ログイン Cookie で 431 になるため）。プロンプトは
- * 省略・切り詰めせず全文をコピーし、ユーザーが入力欄に貼り付ける。
+ * 振り返りプロンプト（全文）を Claude に渡す。
+ * - iPhone / iPad: コピーしてショートカットを実行する。回答は /reflection に戻って表示する。
+ * - それ以外: コピーして Claude を新規タブで開く（入力欄には手動で貼り付ける）。
+ *
+ * プロンプトは長文なので URL には載せず、クリップボードで渡す。
  */
-export function openChatGptReflection(prompt: string): void {
-  navigator.clipboard?.writeText(prompt).catch(() => { });
-  window.open("https://chatgpt.com/", "_blank", "noopener");
+export async function askClaude(prompt: string): Promise<ReflectionResult> {
+  if (isIos()) {
+    // コピーできていないまま実行すると、前にコピーした無関係な内容が送られてしまう。
+    if (!(await copy(prompt))) return "failed";
+    window.location.assign(shortcutUrl(window.location.origin));
+    return "shortcut";
+  }
+  const copying = copy(prompt);
+  // コピーを待ってから開くと、ポップアップとしてブロックされることがある。
+  window.open("https://claude.ai/new", "_blank", "noopener");
+  return (await copying) ? "copied" : "failed";
+}
+
+async function copy(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export type Goals = {

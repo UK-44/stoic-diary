@@ -7,6 +7,7 @@ import {
   sendTestNotification,
   type SubscriptionInput,
 } from "@/lib/notification/actions";
+import { isIos } from "@/lib/device";
 
 type Status =
   | "loading"
@@ -164,12 +165,8 @@ async function currentSubscription() {
 
 async function detectStatus(): Promise<Status> {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    // iPadOS は Mac を名乗るため、タッチ対応かどうかも見る。
-    const isIos =
-      /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     const installed = window.matchMedia("(display-mode: standalone)").matches;
-    return isIos && !installed ? "needs-install" : "unsupported";
+    return isIos() && !installed ? "needs-install" : "unsupported";
   }
   if (Notification.permission === "denied") return "denied";
   try {

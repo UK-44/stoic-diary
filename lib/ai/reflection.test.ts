@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildDailyPrompt, buildPeriodPrompt, openChatGptReflection } from "./reflection";
+import { askClaude, buildDailyPrompt, buildPeriodPrompt } from "./reflection";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -156,16 +156,61 @@ describe("buildPeriodPrompt", () => {
   });
 });
 
-describe("openChatGptReflection", () => {
-  it("プロンプトをクリップボードにコピーし、ChatGPT を新しいタブで開く", () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", { clipboard: { writeText } });
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
+describe("askClaude", () => {
+  const BACK = "https%3A%2F%2Fdiary.example%2Freflection";
+  const SHORTCUT = `shortcuts://x-callback-url/run-shortcut?name=AskClaude&input=clipboard&x-success=${BACK}&x-error=${BACK}`;
 
-    openChatGptReflection("プロンプト");
+  function setup({ userAgent, maxTouchPoints = 0, writeText = vi.fn().mockResolvedValue(undefined) }: {
+    userAgent: string;
+    maxTouchPoints?: number;
+    writeText?: ReturnType<typeof vi.fn>;
+  }) {
+    const assign = vi.fn();
+    vi.stubGlobal("navigator", { userAgent, maxTouchPoints, clipboard: { writeText } });
+    const open = vi.fn();
+    vi.stubGlobal("window", { open, location: { assign, origin: "https://diary.example" } });
+    return { writeText, open, assign };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("Mac ではコピーして Claude を新しいタブで開く", async () => {
+    const { writeText, open, assign } = setup({ userAgent: "Mozilla/5.0 (Macintosh)" });
+
+    await expect(askClaude("プロンプト")).resolves.toBe("copied");
 
     expect(writeText).toHaveBeenCalledWith("プロンプト");
-    expect(open).toHaveBeenCalledWith("https://chatgpt.com/", "_blank", "noopener");
-    vi.unstubAllGlobals();
+    expect(open).toHaveBeenCalledWith("https://claude.ai/new", "_blank", "noopener");
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["iPhone", { userAgent: "Mozilla/5.0 (iPhone)" }],
+    ["iPad（Mac を名乗る）", { userAgent: "Mozilla/5.0 (Macintosh)", maxTouchPoints: 5 }],
+  ])("%s ではコピーが終わってからショートカットを実行する", async (_, device) => {
+    let copied = () => {};
+    const writeText = vi.fn(() => new Promise<void>((resolve) => (copied = resolve)));
+    const { open, assign } = setup({ ...device, writeText });
+
+    const result = askClaude("プロンプト");
+    expect(writeText).toHaveBeenCalledWith("プロンプト");
+    expect(assign).not.toHaveBeenCalled();
+
+    copied();
+    await expect(result).resolves.toBe("shortcut");
+    expect(assign).toHaveBeenCalledWith(SHORTCUT);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("iPhone でコピーに失敗したら、ショートカットを実行しない", async () => {
+    const { assign } = setup({
+      userAgent: "Mozilla/5.0 (iPhone)",
+      writeText: vi.fn().mockRejectedValue(new Error("denied")),
+    });
+
+    await expect(askClaude("プロンプト")).resolves.toBe("failed");
+    expect(assign).not.toHaveBeenCalled();
   });
 });
