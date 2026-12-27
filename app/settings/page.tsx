@@ -8,8 +8,8 @@ export default function SettingsPage() {
       <h1 className="text-xl font-bold tracking-tight">Settings</h1>
 
       <div className="flex flex-col overflow-hidden rounded-lg border border-zinc-800">
-        <MenuLink href="/settings/account" title="アカウント情報" desc="メールアドレス・目指す姿" />
-        <MenuLink href="/settings/diary" title="日記の構成" desc="日記に表示する項目の追加・並び替え" />
+        <MenuLink href="/settings/account" title="アカウント情報" desc="メールアドレス・長期目標" />
+        <MenuLink href="/settings/diary" title="日記の構成" desc="座右の銘の編集、項目の追加・並び替え" />
         <MenuLink href="/settings/notifications" title="通知" desc="好きな文言を毎日決まった時刻に届ける" />
       </div>
 

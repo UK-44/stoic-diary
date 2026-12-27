@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
+import { FIXED_COMPONENTS } from "./fixed";
 import type { ComponentType } from "./types";
 
 // 新規ユーザーに最初から入れておく既定の項目（Notion「Daily」を再現）。
@@ -21,10 +22,10 @@ type DefaultComponent = {
 };
 
 const DEFAULT_COMPONENTS: DefaultComponent[] = [
+  ...FIXED_COMPONENTS.map((c, i) => ({ ...c, config: {}, order: i + 1 })),
   { key: "daily_goal", name: "今日の目標", type: "RICH_TEXT", config: {}, order: 5 },
   { key: "morning_message", name: "マイメッセージ（朝）", type: "FIXED_MESSAGE", config: { message: "Keep simple. 余白をつくる。" }, order: 10 },
   { key: "today_thoughts", name: "今日にかける想い", type: "RICH_TEXT", config: {}, order: 20 },
-  { key: "memo", name: "メモ", type: "RICH_TEXT", config: {}, order: 30 },
   { key: "good_bad_action", name: "今日の Good Action / Bad Action", type: "LABELED_TEXT", config: { groups: ["Good", "Bad"] }, order: 40 },
   { key: "tomorrow_me", name: "明日の俺へ", type: "RICH_TEXT", config: {}, order: 50 },
   { key: "night_message", name: "マイメッセージ（夜）", type: "FIXED_MESSAGE", config: { message: NIGHT_MESSAGE }, order: 60 },

@@ -103,6 +103,22 @@ describe("normalizeValue", () => {
     });
   });
 
+  it("SHINGITAI は欠けた所や不正な値を空で補い、心・技・体を必ず揃える", () => {
+    const empty = { todos: [], reflection: "" };
+    expect(emptyValueFor("SHINGITAI", {})).toEqual({ mind: empty, skill: empty, body: empty });
+    expect(
+      normalizeValue(
+        "SHINGITAI",
+        { skill: { todos: [{ text: "走る" }, null], reflection: 1 }, body: "x" },
+        {},
+      ),
+    ).toEqual({
+      mind: empty,
+      skill: { todos: [{ text: "走る", checked: false }], reflection: "" },
+      body: empty,
+    });
+  });
+
   it("FIXED_MESSAGE は値を持たない", () => {
     expect(normalizeValue("FIXED_MESSAGE", "x", {})).toBeNull();
   });
@@ -131,6 +147,18 @@ describe("valueToPlainText", () => {
         { text: "掃除", checked: false },
       ]),
     ).toBe("買い物 掃除");
+  });
+
+  it("心技体は、やることと振り返りの文章を連結する", () => {
+    const empty = { todos: [], reflection: "" };
+    expect(
+      valueToPlainText({
+        mind: { todos: [], reflection: "<p>動じなかった</p>" },
+        skill: empty,
+        body: { todos: [{ text: "走る", checked: true }], reflection: "<p>踏ん張れた</p>" },
+      }),
+    ).toBe("動じなかった 走る 踏ん張れた");
+    expect(valueToPlainText({ mind: empty, skill: empty, body: empty })).toBe("");
   });
 
   it("習慣の値はテキストにしない", () => {

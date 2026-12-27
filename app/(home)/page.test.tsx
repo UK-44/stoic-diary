@@ -3,7 +3,11 @@ import { render, screen } from "@testing-library/react";
 
 const { user, loadDiaryHome } = vi.hoisted(() => ({
   user: {
-    current: { longTermGoal: null as string | null, longTermGoalDate: null as Date | null },
+    current: {
+      aspiration: null as string | null,
+      longTermGoal: null as string | null,
+      longTermGoalDate: null as Date | null,
+    },
   },
   loadDiaryHome: vi.fn(),
 }));
@@ -28,7 +32,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-09-24T03:00:00Z")); // JST 2026-09-24（木）
-  user.current = { longTermGoal: null, longTermGoalDate: null };
+  user.current = { aspiration: null, longTermGoal: null, longTermGoalDate: null };
   loadDiaryHome.mockResolvedValue(loaded);
 });
 
@@ -49,16 +53,20 @@ describe("Home ページ", () => {
     expect(loadDiaryHome).toHaveBeenCalledWith("user-1", "2026-01-04", "2026-01-10");
   });
 
-  it("読み込んだデータと長期目標を渡す", async () => {
+  it("読み込んだデータと目指す姿・長期目標を渡す", async () => {
     user.current = {
+      aspiration: "静かな人",
       longTermGoal: "フルマラソン完走",
       longTermGoalDate: new Date("2027-03-01T00:00:00Z"),
     };
 
     expect(await renderHome()).toEqual({
       initial: loaded,
-      longTermGoal: "フルマラソン完走",
-      longTermGoalDate: "2027-03-01",
+      goals: {
+        aspiration: "静かな人",
+        longTermGoal: "フルマラソン完走",
+        longTermGoalDate: "2027-03-01",
+      },
     });
     expect(loadDiaryHome).toHaveBeenCalledTimes(1);
   });

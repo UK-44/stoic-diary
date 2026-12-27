@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   createComponent,
@@ -16,6 +17,7 @@ import {
   type HabitDifficulty,
   type HabitItem,
 } from "@/lib/diary/types";
+import { arrangeComponents } from "@/lib/diary/fixed";
 import { RichTextEditor } from "@/components/diary/fields/RichTextEditor";
 
 /** 固定メッセージ用のリッチテキスト入力欄（markdown 装飾・YouTube 埋め込み可）。 */
@@ -42,6 +44,7 @@ function FixedMessageEditor({
 
 export type ComponentRow = {
   id: string;
+  key: string;
   name: string;
   type: ComponentType;
   placeholder: string;
@@ -63,6 +66,7 @@ const TYPE_LABEL: Record<ComponentType, string> = {
   LABELED_TEXT: "ラベル付き",
   CHECKBOX_LIST: "チェックリスト",
   HABIT: "習慣",
+  SHINGITAI: "心技体",
   FIXED_MESSAGE: "固定メッセージ",
 };
 const DIFFICULTIES: HabitDifficulty[] = ["EASY", "NORMAL", "HARD"];
@@ -179,11 +183,12 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
 
   // ドラッグ並び替え用のローカル順序。作成/削除でサーバ側が変わったら同期する
   // （props 変更時に描画中へ反映する React 公式パターン。effect は使わない）。
-  const [items, setItems] = useState(components);
+  const { fixed, custom } = arrangeComponents(components);
+  const [items, setItems] = useState(custom);
   const [syncedFrom, setSyncedFrom] = useState(components);
   if (syncedFrom !== components) {
     setSyncedFrom(components);
-    setItems(components);
+    setItems(custom);
   }
   const dragId = useRef<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -211,8 +216,8 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
     setDraggingId(null);
     const ids = items.map((c) => c.id);
     // 並びが変わっていなければ保存しない。
-    if (ids.join() === components.map((c) => c.id).join()) return;
-    run(() => reorderComponents(ids), "並び替えました");
+    if (ids.join() === custom.map((c) => c.id).join()) return;
+    run(() => reorderComponents([...fixed.map((c) => c.id), ...ids]), "並び替えました");
   }
 
   function handleCreate() {
@@ -236,6 +241,27 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
 
   return (
     <div className="flex flex-col gap-6">
+      {/* 固定の流れ（名前・並び順は変えられない。目指す姿と心技体の詳細は DB で管理する） */}
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold">固定の流れ</h3>
+        <ol className="flex flex-col divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/50">
+          <FixedRow name="目指す姿" />
+          <FixedRow name="長期目標">
+            <Link href="/settings/account" className="text-xs text-zinc-400 hover:text-zinc-100">
+              設定
+            </Link>
+          </FixedRow>
+          <FixedRow name="総合評価" />
+          {fixed.map((c) =>
+            c.type === "FIXED_MESSAGE" ? (
+              <MottoRow key={c.id} component={c} onRun={run} disabled={isPending} />
+            ) : (
+              <FixedRow key={c.id} name={c.name} />
+            ),
+          )}
+        </ol>
+      </div>
+
       {/* 追加 */}
       <div className="flex flex-col gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
         <h3 className="text-sm font-semibold">項目を追加</h3>
@@ -318,6 +344,58 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
 
       {message && <p className="text-sm text-zinc-400">{message}</p>}
     </div>
+  );
+}
+
+function FixedRow({ name, children }: { name: string; children?: React.ReactNode }) {
+  return (
+    <li className="flex items-center justify-between gap-2 px-4 py-3 text-sm">
+      <span>{name}</span>
+      {children}
+    </li>
+  );
+}
+
+/** 座右の銘。固定の項目だが、言葉だけは編集できる。 */
+function MottoRow({
+  component,
+  onRun,
+  disabled,
+}: {
+  component: ComponentRow;
+  onRun: (fn: () => Promise<{ ok: boolean; error?: string }>, ok?: string) => void;
+  disabled: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [message, setMessage] = useState(component.message);
+
+  return (
+    <li className="flex flex-col gap-3 px-4 py-3 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span>{component.name}</span>
+        <button
+          onClick={() => setEditing((v) => !v)}
+          aria-label={`${component.name}を${editing ? "閉じる" : "編集"}`}
+          className="text-xs text-zinc-400 hover:text-zinc-100"
+        >
+          {editing ? "閉じる" : "編集"}
+        </button>
+      </div>
+      {editing && (
+        <>
+          <FixedMessageEditor value={message} onChange={setMessage} />
+          <button
+            onClick={() =>
+              onRun(() => updateComponent(component.id, { name: component.name, message }))
+            }
+            disabled={disabled}
+            className={btnPrimary}
+          >
+            更新
+          </button>
+        </>
+      )}
+    </li>
   );
 }
 

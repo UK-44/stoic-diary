@@ -21,8 +21,11 @@ export default async function Home({
   return (
     <DiaryHome
       initial={initial}
-      longTermGoal={user.longTermGoal ?? null}
-      longTermGoalDate={user.longTermGoalDate ? dateToKey(user.longTermGoalDate) : null}
+      goals={{
+        aspiration: user.aspiration ?? null,
+        longTermGoal: user.longTermGoal ?? null,
+        longTermGoalDate: user.longTermGoalDate ? dateToKey(user.longTermGoalDate) : null,
+      }}
     />
   );
 }

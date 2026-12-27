@@ -51,8 +51,11 @@ const renderEditor = (props: Partial<Parameters<typeof DiaryEditor>[0]> = {}) =>
       form={form}
       initialRating={null}
       existing
-      longTermGoal="フルマラソン完走"
-      longTermGoalDate="2027-03-01"
+      goals={{
+        aspiration: "静かな人",
+        longTermGoal: "フルマラソン完走",
+        longTermGoalDate: "2027-03-01",
+      }}
       {...props}
     />,
   );

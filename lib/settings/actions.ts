@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { dateKeyToUtcDate, isDateKey } from "@/lib/date";
+import { FIXED_KEYS } from "@/lib/diary/fixed";
 import type { ComponentType, HabitItem } from "@/lib/diary/types";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -113,6 +114,8 @@ export async function updateComponent(
   const existing = await prisma.diaryComponent.findFirst({ where: { id, userId: user.id } });
   if (!existing) return { ok: false, error: "対象が見つかりません" };
   if (input.name.trim() === "") return { ok: false, error: "項目名を入力してください" };
+  // 心技体の詳細は DB で管理する。画面からの更新で消してしまわないようにする。
+  if (existing.type === "SHINGITAI") return { ok: false, error: "この項目は変更できません" };
 
   await prisma.diaryComponent.update({
     where: { id },
@@ -131,9 +134,12 @@ export async function deleteComponent(id: string): Promise<ActionResult> {
   const user = await requireUser();
   const existing = await prisma.diaryComponent.findFirst({
     where: { id, userId: user.id },
-    select: { id: true },
+    select: { id: true, key: true },
   });
   if (!existing) return { ok: false, error: "対象が見つかりません" };
+  if (FIXED_KEYS.includes(existing.key)) {
+    return { ok: false, error: "固定の項目は削除できません" };
+  }
 
   await prisma.diaryComponent.delete({ where: { id } });
   revalidatePath("/settings");
@@ -168,14 +174,14 @@ export async function reorderComponents(orderedIds: string[]): Promise<ActionRes
   return { ok: true };
 }
 
-/** 並び順を 1 つ上/下に移動する（隣と order を入れ替え）。 */
+/** 並び順を 1 つ上/下に移動する（固定の項目を除いた隣と order を入れ替え）。 */
 export async function moveComponent(
   id: string,
   direction: "up" | "down",
 ): Promise<ActionResult> {
   const user = await requireUser();
   const list = await prisma.diaryComponent.findMany({
-    where: { userId: user.id },
+    where: { userId: user.id, key: { notIn: FIXED_KEYS } },
     orderBy: { order: "asc" },
     select: { id: true, order: true },
   });

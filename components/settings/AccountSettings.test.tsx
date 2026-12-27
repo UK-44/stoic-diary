@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import { AccountSettings } from "./AccountSettings";
 
-const goalInput = () => screen.getByPlaceholderText(/長い目で目指したい姿/);
+const goalInput = () => screen.getByPlaceholderText(/達成したい長期の目標/);
 const dateInput = (container: HTMLElement) =>
   container.querySelector<HTMLInputElement>('input[type="date"]')!;
 

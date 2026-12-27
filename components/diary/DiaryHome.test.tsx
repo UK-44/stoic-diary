@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { Goals } from "@/lib/ai/reflection";
 import type { DayData, DiaryHomeData } from "@/lib/diary/types";
 
 const { search, saveDiaryEntry } = vi.hoisted(() => ({
@@ -38,9 +39,8 @@ const fetchMock = vi.fn();
 const respond = (data: DiaryHomeData) =>
   fetchMock.mockResolvedValue({ ok: true, redirected: false, json: async () => data });
 
-const element = (initial = payload()) => (
-  <DiaryHome initial={initial} longTermGoal="完走" longTermGoalDate="2027-03-01" />
-);
+const goals = { aspiration: "静かな人", longTermGoal: "完走", longTermGoalDate: "2027-03-01" };
+const element = (initial = payload(), g: Goals = goals) => <DiaryHome initial={initial} goals={g} />;
 async function renderHome(d = "", initial = payload()) {
   search.current = d && `d=${d}`;
   const view = render(element(initial));
@@ -66,6 +66,29 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("DiaryHome（目指す姿と長期目標）", () => {
+  it("目指す姿 → 長期目標 → 総合評価の順に並び、対象日は長期目標にだけ付く", async () => {
+    await renderHome();
+
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "目指す姿",
+      "長期目標",
+      "総合評価",
+      "メモ",
+    ]);
+    expect(screen.getByText("目指す姿").parentElement).not.toHaveTextContent("2027-03-01");
+    expect(screen.getByText("〜 2027-03-01")).toBeInTheDocument();
+  });
+
+  it("長期目標が無ければ、目指す姿だけを出す", async () => {
+    render(element(payload(), { ...goals, longTermGoal: null, longTermGoalDate: null }));
+    await act(async () => {});
+
+    expect(screen.getByText("静かな人")).toBeInTheDocument();
+    expect(screen.queryByText("長期目標")).not.toBeInTheDocument();
+  });
 });
 
 describe("DiaryHome（表示と日付の切り替え）", () => {

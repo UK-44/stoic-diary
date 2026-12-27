@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { dateKeyToUtcDate, dayOfMonth, isDateKey, weekdayJa } from "@/lib/date";
 import { resolveForm } from "@/lib/diary/form-resolver";
+import type { Goals } from "@/lib/ai/reflection";
 import type { DayData, DiaryHomeData } from "@/lib/diary/types";
 import { DiaryBodySkeleton } from "@/components/ui/Skeleton";
 import { DiaryEditor } from "./DiaryEditor";
@@ -23,15 +24,14 @@ import {
 type Props = {
   /** サーバーで読み込んだ、選択日を含む週のデータ */
   initial: DiaryHomeData;
-  longTermGoal: string | null;
-  longTermGoalDate: string | null;
+  goals: Goals;
 };
 
 /**
  * Home 本体。選択日は URL（?d=）で持つが、切り替えはサーバーへ問い合わせず、
  * 手元のストアにあるデータだけで描画する。前後の週は裏で先読みしておく。
  */
-export function DiaryHome({ initial, longTermGoal, longTermGoalDate }: Props) {
+export function DiaryHome({ initial, goals }: Props) {
   const stored = useSyncExternalStore(subscribe, getState, getServerState);
   // ストアへの反映（effect）を待たず、最初の描画からサーバーのデータを使う。
   const state = useMemo(() => mergeServerData(stored, initial), [stored, initial]);
@@ -86,16 +86,25 @@ export function DiaryHome({ initial, longTermGoal, longTermGoalDate }: Props) {
         />
       </header>
 
-      {longTermGoal && (
+      {goals.aspiration && (
         <section className="relative overflow-hidden rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/15 via-zinc-900 to-zinc-900 px-6 py-6 shadow-lg shadow-amber-950/20">
+          <h2 className="text-xs font-semibold tracking-widest text-amber-300">目指す姿</h2>
+          <p className="mt-3 whitespace-pre-line text-2xl font-semibold leading-relaxed text-zinc-50 md:text-3xl">
+            {goals.aspiration}
+          </p>
+        </section>
+      )}
+
+      {goals.longTermGoal && (
+        <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold tracking-widest text-amber-300">目指す姿</span>
-            {longTermGoalDate && (
-              <span className="text-xs text-amber-200/70">〜 {longTermGoalDate}</span>
+            <h2 className="text-sm font-semibold tracking-wide text-zinc-400">長期目標</h2>
+            {goals.longTermGoalDate && (
+              <span className="text-xs text-zinc-500">〜 {goals.longTermGoalDate}</span>
             )}
           </div>
-          <p className="mt-3 whitespace-pre-line text-2xl font-semibold leading-relaxed text-zinc-50 md:text-3xl">
-            {longTermGoal}
+          <p className="whitespace-pre-line text-lg font-semibold leading-relaxed text-zinc-100">
+            {goals.longTermGoal}
           </p>
         </section>
       )}
@@ -108,8 +117,7 @@ export function DiaryHome({ initial, longTermGoal, longTermGoalDate }: Props) {
             form={form}
             initialRating={day.data?.rating ?? null}
             existing={day.data !== null}
-            longTermGoal={longTermGoal}
-            longTermGoalDate={longTermGoalDate}
+            goals={goals}
           />
         ) : state.loadError ? (
           <div className="flex flex-col items-center gap-3 py-16 text-center">

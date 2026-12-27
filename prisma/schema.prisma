@@ -17,6 +17,7 @@ enum ComponentType {
   LABELED_TEXT // ラベルに 1:1 で紐づくリッチテキスト群（例: Good/Bad）
   CHECKBOX_LIST // 毎日その場で項目を追加・チェックする ToDo 型リスト
   HABIT // 目標日数まで毎日チェックを積み上げる習慣トラッカー
+  SHINGITAI // 心・技・体ごとに 詳細／今日やること／振り返り を持つ、構成固定のフォーマット
 }
 
 enum PeriodType {
@@ -35,7 +36,8 @@ model User {
   email        String          @unique
   name         String?
   image        String?
-  longTermGoal     String? // 日々の目標とは別の、長期目標（プロフィール的設定）
+  aspiration       String? // 目指す姿（固定。画面からは変更しない）
+  longTermGoal     String? // 長期目標（任意。設定されていれば日記に表示する）
   longTermGoalDate DateTime? @db.Date // 長期目標の対象日（任意）
   components       DiaryComponent[]
   entries       DiaryEntry[]
@@ -81,7 +83,7 @@ model Idea {
 model DiaryComponent {
   id         String            @id @default(cuid())
   userId     String
-  key        String // ユーザーごとに自動採番（手入力しない）
+  key        String // 自動採番（手入力しない）。固定の項目は決まった key を持つ（lib/diary/fixed.ts）
   name       String
   type       ComponentType
   config     Json              @default("{}")

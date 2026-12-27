@@ -29,6 +29,22 @@ export const HABIT_DIFFICULTY_LABEL: Record<HabitDifficulty, string> = {
   HARD: "難しい",
 };
 
+// --- 心技体（SHINGITAI） ---
+// 構成（心・技・体 × 詳細／今日やること／振り返り）と問いは固定。詳細の文面は DB（config）で管理し、画面からは変えない。
+export type ShingitaiKey = "mind" | "skill" | "body";
+export const SHINGITAI_PARTS: { key: ShingitaiKey; label: string; question: string }[] = [
+  { key: "mind", label: "心", question: "動じずにいられたか？" },
+  { key: "skill", label: "技", question: "自分との約束を守れたか？" },
+  { key: "body", label: "体", question: "もう一歩、踏ん張れたか？" },
+];
+export type ShingitaiDetails = Record<ShingitaiKey, string>; // 詳細（毎日表示する文面・HTML）
+export type ShingitaiConfig = { details?: Partial<ShingitaiDetails> };
+
+/** 心・技・体それぞれの値を作る。 */
+export function mapShingitai<T>(fn: (key: ShingitaiKey) => T): Record<ShingitaiKey, T> {
+  return { mind: fn("mind"), skill: fn("skill"), body: fn("body") };
+}
+
 // --- DiaryEntryValue.value（型ごとの入力値） ---
 export type RichTextValue = string; // HTML
 export type LabeledTextValue = Record<string, string>; // ラベル → HTML
@@ -36,11 +52,17 @@ export type CheckboxListItem = { text: string; checked: boolean };
 export type CheckboxListValue = CheckboxListItem[]; // 毎日その場で追加する ToDo 配列
 // （HABIT の型・定数は上部「習慣（HABIT）」セクションを参照）
 export type HabitValue = Record<string, boolean>; // habitId → その日に達成したか
+export type ShingitaiEntry = {
+  todos: CheckboxListValue; // 今日やること
+  reflection: RichTextValue; // 振り返り
+};
+export type ShingitaiValue = Record<ShingitaiKey, ShingitaiEntry>;
 export type ComponentValue =
   | RichTextValue
   | LabeledTextValue
   | CheckboxListValue
-  | HabitValue;
+  | HabitValue
+  | ShingitaiValue;
 
 /** 習慣 1 件の進捗（config の定義＋集計を描画用に解決したもの）。 */
 export type HabitProgress = {
@@ -63,7 +85,8 @@ export type ResolvedComponent = {
     | LabeledTextConfig
     | FixedMessageConfig
     | CheckboxListConfig
-    | HabitConfig;
+    | HabitConfig
+    | ShingitaiConfig;
   /** FIXED_MESSAGE の表示文面（overrides.message） */
   message: string | null;
   /** 既存エントリの入力値（なければ null） */
@@ -103,7 +126,8 @@ type AnyConfig =
   | LabeledTextConfig
   | FixedMessageConfig
   | CheckboxListConfig
-  | HabitConfig;
+  | HabitConfig
+  | ShingitaiConfig;
 
 export function emptyValueFor(
   type: ComponentType,
@@ -120,6 +144,8 @@ export function emptyValueFor(
       return [];
     case "HABIT":
       return {};
+    case "SHINGITAI":
+      return mapShingitai(() => ({ todos: [], reflection: "" }));
     case "FIXED_MESSAGE":
     default:
       return null;
@@ -149,14 +175,19 @@ export function normalizeValue(
       }),
     );
   }
-  if (type === "CHECKBOX_LIST") {
-    if (!Array.isArray(raw)) return [];
-    return raw
-      .filter((it): it is Record<string, unknown> => !!it && typeof it === "object")
-      .map((it) => ({
-        text: typeof it.text === "string" ? it.text : "",
-        checked: it.checked === true,
-      }));
+  if (type === "CHECKBOX_LIST") return normalizeCheckboxList(raw);
+  if (type === "SHINGITAI") {
+    const obj = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+    return mapShingitai((key) => {
+      const part = (obj[key] && typeof obj[key] === "object" ? obj[key] : {}) as Record<
+        string,
+        unknown
+      >;
+      return {
+        todos: normalizeCheckboxList(part.todos),
+        reflection: typeof part.reflection === "string" ? part.reflection : "",
+      };
+    });
   }
   if (type === "HABIT") {
     const obj = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<
@@ -170,6 +201,25 @@ export function normalizeValue(
     return out;
   }
   return null;
+}
+
+function normalizeCheckboxList(raw: unknown): CheckboxListValue {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((it): it is Record<string, unknown> => !!it && typeof it === "object")
+    .map((it) => ({
+      text: typeof it.text === "string" ? it.text : "",
+      checked: it.checked === true,
+    }));
+}
+
+/** 心技体の値かどうか（値だけを見て判定する。習慣は boolean、ラベル付きは文字列のマップ）。 */
+export function isShingitaiValue(value: unknown): value is ShingitaiValue {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return SHINGITAI_PARTS.every(({ key }) => {
+    const part = (value as Record<string, unknown>)[key];
+    return !!part && typeof part === "object" && !Array.isArray(part);
+  });
 }
 
 function arrayToHtml(items: unknown[]): string {
@@ -203,6 +253,14 @@ export function valueToPlainText(value: ComponentValue): string {
     return value
       .map((it) => (it && typeof it === "object" ? it.text : ""))
       .filter((t) => t.trim() !== "")
+      .join(" ");
+  }
+  if (isShingitaiValue(value)) {
+    return SHINGITAI_PARTS.flatMap(({ key }) => [
+      valueToPlainText(value[key].todos),
+      valueToPlainText(value[key].reflection),
+    ])
+      .filter((t) => t !== "")
       .join(" ");
   }
   // HABIT: habitId → boolean のマップ。一覧プレビュー・検索には載せない。

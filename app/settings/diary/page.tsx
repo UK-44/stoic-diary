@@ -28,6 +28,7 @@ export default async function DiarySettingsPage() {
       HabitConfig;
     return {
       id: c.id,
+      key: c.key,
       name: c.name,
       type: c.type,
       placeholder: config.placeholder ?? "",
@@ -45,7 +46,7 @@ export default async function DiarySettingsPage() {
         </Link>
         <h1 className="text-xl font-bold tracking-tight">日記の構成</h1>
         <p className="text-xs text-zinc-500">
-          テンプレ（種類）から項目を追加し、名前・並び順・取捨を決めます。ここで使う項目がそのまま日記になります。
+          日記の基本の流れは固定です。その下に、好きな項目を追加して並べられます。
         </p>
       </div>
       <ComponentManager components={rows} />

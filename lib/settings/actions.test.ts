@@ -163,6 +163,16 @@ describe("createComponent", () => {
 });
 
 describe("updateComponent", () => {
+  it("心技体は画面から更新できない（DB で管理する詳細を消さない）", async () => {
+    prisma.diaryComponent.findFirst.mockResolvedValue({ id: "s", type: "SHINGITAI" });
+
+    expect(await updateComponent("s", { name: "心技体" })).toEqual({
+      ok: false,
+      error: "この項目は変更できません",
+    });
+    expect(prisma.diaryComponent.update).not.toHaveBeenCalled();
+  });
+
   it("他人の（存在しない）項目はエラーを返し、更新しない", async () => {
     prisma.diaryComponent.findFirst.mockResolvedValue(null);
 
@@ -214,8 +224,15 @@ describe("deleteComponent", () => {
     expect(prisma.diaryComponent.delete).not.toHaveBeenCalled();
   });
 
+  it.each(["motto", "shingitai", "memo"])("固定の項目（%s）は削除しない", async (key) => {
+    prisma.diaryComponent.findFirst.mockResolvedValue({ id: "x", key });
+
+    expect(await deleteComponent("x")).toEqual({ ok: false, error: "固定の項目は削除できません" });
+    expect(prisma.diaryComponent.delete).not.toHaveBeenCalled();
+  });
+
   it("自分の項目を削除し、再検証する", async () => {
-    prisma.diaryComponent.findFirst.mockResolvedValue({ id: "c1" });
+    prisma.diaryComponent.findFirst.mockResolvedValue({ id: "c1", key: "c1" });
 
     const result = await deleteComponent("c1");
 
@@ -265,6 +282,16 @@ describe("moveComponent", () => {
   });
 
   const updates = () => prisma.diaryComponent.update.mock.calls.map(([args]) => args);
+
+  it("固定の項目は入れ替えの対象にしない", async () => {
+    await moveComponent("c", "up");
+
+    expect(prisma.diaryComponent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user-1", key: { notIn: ["motto", "shingitai", "memo"] } },
+      }),
+    );
+  });
 
   it("上へ: 1 つ上の項目と並び順を入れ替える", async () => {
     const result = await moveComponent("c", "up");

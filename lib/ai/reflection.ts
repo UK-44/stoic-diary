@@ -1,4 +1,10 @@
-import { valueToPlainText, type ComponentValue } from "@/lib/diary/types";
+import {
+  isShingitaiValue,
+  SHINGITAI_PARTS,
+  valueToPlainText,
+  type ComponentValue,
+  type ShingitaiValue,
+} from "@/lib/diary/types";
 import type { PeriodType } from "@/lib/generated/prisma/enums";
 
 // 日次の総合評価ラベル（DiaryEditor と揃える）。
@@ -14,10 +20,29 @@ export function openChatGptReflection(prompt: string): void {
   window.open("https://chatgpt.com/", "_blank", "noopener");
 }
 
+export type Goals = {
+  aspiration: string | null;
+  longTermGoal: string | null;
+  longTermGoalDate: string | null;
+};
+
 /** HTML/値 → プレーンテキスト（空なら空文字）。 */
 function toText(value: ComponentValue | string | null | undefined): string {
   if (value == null || value === "") return "";
   return valueToPlainText(value as ComponentValue);
+}
+
+/** 心技体は、どれについて何をやり、どう振り返ったかが分かる形で書き出す。 */
+function shingitaiToText(value: ShingitaiValue): string {
+  return SHINGITAI_PARTS.flatMap(({ key, label }) => {
+    const { todos, reflection } = value[key];
+    const rows = todos
+      .filter((t) => t.text.trim() !== "")
+      .map((t) => `- ${t.checked ? "[済]" : "[未]"} ${t.text.trim()}`);
+    const text = toText(reflection);
+    if (text) rows.push(`振り返り: ${text}`);
+    return rows.length > 0 ? [`＜${label}＞`, ...rows] : [];
+  }).join("\n");
 }
 
 /**
@@ -79,37 +104,35 @@ ${nextLabel}から実行する行動を3つ。
 `;
 }
 
-function goalBlock(goal: string | null, goalDate: string | null): string[] {
-  if (!goal?.trim()) return [];
-  return [
-    "# 長期目標",
-    goalDate ? `${goal}（〜${goalDate}）` : goal,
-    "",
-  ];
+/** 目指す姿と長期目標（どちらも設定されているものだけ）。 */
+function goalBlock(goals: Goals): string[] {
+  const { aspiration, longTermGoal: goal, longTermGoalDate: goalDate } = goals;
+  const lines: string[] = [];
+  if (aspiration?.trim()) lines.push("# 目指す姿", aspiration, "");
+  if (goal?.trim()) lines.push("# 長期目標", goalDate ? `${goal}（〜${goalDate}）` : goal, "");
+  return lines;
 }
 
 // --- 日次 ---
 
 export type DailyItem = { name: string; value: ComponentValue | null };
 
-export function buildDailyPrompt(args: {
+export function buildDailyPrompt(args: Goals & {
   dateKey: string;
-  longTermGoal: string | null;
-  longTermGoalDate: string | null;
   rating: number | null;
   items: DailyItem[];
 }): string {
   const lines: string[] = [
     coachInstruction("今日", "明日"),
     "",
-    ...goalBlock(args.longTermGoal, args.longTermGoalDate),
+    ...goalBlock(args),
     `# ${args.dateKey} の記録`,
   ];
   if (args.rating != null) {
     lines.push(`総合評価: ${DAILY_RATING_LABELS[args.rating] ?? args.rating}`);
   }
   for (const it of args.items) {
-    const text = toText(it.value);
+    const text = isShingitaiValue(it.value) ? shingitaiToText(it.value) : toText(it.value);
     if (!text) continue;
     lines.push(`【${it.name}】`, text);
   }
@@ -132,11 +155,9 @@ export type PeriodEntry = {
   preview: string;
 };
 
-export function buildPeriodPrompt(args: {
+export function buildPeriodPrompt(args: Goals & {
   periodType: PeriodType;
   periodLabel: string;
-  longTermGoal: string | null;
-  longTermGoalDate: string | null;
   review: { goal: string; wentWell: string; couldImprove: string; nextActions: string };
   filledDays: number;
   totalDays: number;
@@ -152,7 +173,7 @@ export function buildPeriodPrompt(args: {
   const lines: string[] = [
     coachInstruction(scopeLabel, nextLabel),
     "",
-    ...goalBlock(args.longTermGoal, args.longTermGoalDate),
+    ...goalBlock(args),
     `# ${args.periodLabel} の振り返り`,
   ];
 

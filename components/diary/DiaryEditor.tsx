@@ -11,6 +11,8 @@ import {
   type CheckboxListConfig,
   type CheckboxListValue,
   type HabitValue,
+  type ShingitaiConfig,
+  type ShingitaiValue,
   type ResolvedComponent,
   type ResolvedForm,
 } from "@/lib/diary/types";
@@ -18,10 +20,12 @@ import { editDay, getServerState, getState, subscribe, type SaveStatus } from ".
 import { RichTextEditor } from "./fields/RichTextEditor";
 import { LabeledText } from "./fields/LabeledText";
 import { FixedMessage } from "./fields/FixedMessage";
+import { isRichTextEmpty } from "./fields/StaticRichText";
 import { CheckboxList } from "./fields/CheckboxList";
 import { HabitField } from "./fields/HabitField";
+import { ShingitaiField } from "./fields/ShingitaiField";
 import { AiReflectionButton } from "@/components/ai/AiReflectionButton";
-import { buildDailyPrompt } from "@/lib/ai/reflection";
+import { buildDailyPrompt, type Goals } from "@/lib/ai/reflection";
 
 type Props = {
   dateKey: string;
@@ -29,9 +33,8 @@ type Props = {
   initialRating: number | null;
   /** その日に既にエントリがあるか（未記入なら「日記を書く」から開始） */
   existing: boolean;
-  /** AI振り返り用の長期目標（プロフィール設定） */
-  longTermGoal: string | null;
-  longTermGoalDate: string | null;
+  /** AI振り返り用の目指す姿・長期目標 */
+  goals: Goals;
 };
 
 const RATING_LABELS = ["", "悪い", "普通", "良い", "最高"];
@@ -41,8 +44,7 @@ export function DiaryEditor({
   form,
   initialRating,
   existing,
-  longTermGoal,
-  longTermGoalDate,
+  goals,
 }: Props) {
   const [started, setStarted] = useState(existing);
   const [rating, setRating] = useState<number | null>(initialRating);
@@ -103,12 +105,14 @@ export function DiaryEditor({
         </div>
       </Field>
 
-      {/* 可動コンポーネント */}
-      {form.components.map((c) => (
-        <Field key={c.componentId} label={c.name}>
-          {renderComponent(c, values[c.componentId], (next) => setValue(c.componentId, next))}
-        </Field>
-      ))}
+      {/* 固定の項目（座右の銘 → 心技体 → メモ）に続けて、自由に追加した項目 */}
+      {form.components
+        .filter((c) => !(c.key === "motto" && isRichTextEmpty(c.message ?? "")))
+        .map((c) => (
+          <Field key={c.componentId} label={c.name}>
+            {renderComponent(c, values[c.componentId], (next) => setValue(c.componentId, next))}
+          </Field>
+        ))}
 
       <SaveIndicator status={status} />
 
@@ -117,8 +121,7 @@ export function DiaryEditor({
         buildPrompt={() =>
           buildDailyPrompt({
             dateKey,
-            longTermGoal,
-            longTermGoalDate,
+            ...goals,
             rating,
             items: form.components
               .filter((c) => c.type !== "FIXED_MESSAGE")
@@ -194,6 +197,14 @@ function renderComponent(
         <HabitField
           value={(value as HabitValue) ?? {}}
           habits={c.habit ?? []}
+          onChange={onChange}
+        />
+      );
+    case "SHINGITAI":
+      return (
+        <ShingitaiField
+          details={(c.config as ShingitaiConfig).details ?? {}}
+          value={value as ShingitaiValue}
           onChange={onChange}
         />
       );

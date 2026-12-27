@@ -6,6 +6,8 @@ import type { CheckboxListValue } from "@/lib/diary/types";
 type Props = {
   value: CheckboxListValue;
   placeholder?: string;
+  /** 追加欄から離れた時にも、入力途中の項目を追加する（Enter を押し忘れても消えない）。 */
+  addOnBlur?: boolean;
   onChange: (next: CheckboxListValue) => void;
 };
 
@@ -13,7 +15,7 @@ type Props = {
  * 毎日その場で項目を追加・チェックする ToDo 型のチェックボックスリスト。
  * 値は [{ text, checked }] の配列。マスタ側に固定項目は持たない。
  */
-export function CheckboxList({ value, placeholder, onChange }: Props) {
+export function CheckboxList({ value, placeholder, addOnBlur, onChange }: Props) {
   const items = value ?? [];
   const [draft, setDraft] = useState("");
 
@@ -63,6 +65,7 @@ export function CheckboxList({ value, placeholder, onChange }: Props) {
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onBlur={addOnBlur ? add : undefined}
           onKeyDown={(e) => {
             // IME 変換確定の Enter（composition 中）では追加しない。
             if (e.key === "Enter" && !e.nativeEvent.isComposing) {

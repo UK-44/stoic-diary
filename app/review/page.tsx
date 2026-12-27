@@ -152,6 +152,7 @@ export default async function ReviewPage({
   const aiPrompt = buildPeriodPrompt({
     periodType,
     periodLabel,
+    aspiration: user.aspiration ?? null,
     longTermGoal: user.longTermGoal ?? null,
     longTermGoalDate: user.longTermGoalDate ? dateToKey(user.longTermGoalDate) : null,
     review: {

@@ -20,6 +20,7 @@ import { ComponentManager, type ComponentRow } from "./ComponentManager";
 
 const row = (overrides: Partial<ComponentRow>): ComponentRow => ({
   id: "c",
+  key: "c1",
   name: "項目",
   type: "RICH_TEXT",
   placeholder: "",
@@ -59,6 +60,50 @@ describe("ComponentManager（一覧）", () => {
     expect(within(item("Good/Bad")).getByText("ラベル付き")).toBeInTheDocument();
     expect(within(item("マイメッセージ")).getByText("固定メッセージ")).toBeInTheDocument();
     expect(itemNames(container)).toEqual(["今日の目標", "Good/Bad", "マイメッセージ"]);
+  });
+});
+
+describe("ComponentManager（固定の流れ）", () => {
+  const withFixed = [
+    row({ id: "a", key: "c1", name: "独自A" }),
+    row({ id: "memo", key: "memo", name: "学び" }),
+    row({ id: "motto", key: "motto", name: "座右の銘", type: "FIXED_MESSAGE", message: "<p>旧</p>" }),
+    row({ id: "s", key: "shingitai", name: "心技体", type: "SHINGITAI" }),
+    row({ id: "b", key: "c2", name: "独自B" }),
+  ];
+
+  it("決まった順に並べ、削除・並び替えの対象には自由に追加した項目だけを出す", () => {
+    const { container } = render(<ComponentManager components={withFixed} />);
+
+    expect(
+      within(screen.getByRole("list")).getAllByRole("listitem").map((li) => li.firstChild?.textContent),
+    ).toEqual(["目指す姿", "長期目標", "総合評価", "座右の銘編集", "心技体", "メモ"]);
+    expect(container.querySelectorAll("[draggable]")).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "削除" })).toHaveLength(2);
+  });
+
+  it("座右の銘は言葉だけを変えられる", async () => {
+    render(<ComponentManager components={withFixed} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "座右の銘を編集" }));
+    fireEvent.change(screen.getByDisplayValue("<p>旧</p>"), { target: { value: "<p>新</p>" } });
+    await userEvent.click(screen.getByRole("button", { name: "更新" }));
+
+    expect(actions.updateComponent).toHaveBeenCalledWith("motto", {
+      name: "座右の銘",
+      message: "<p>新</p>",
+    });
+  });
+
+  it("並び替えは固定の項目も含めた全件の順で保存する", async () => {
+    const { container } = render(<ComponentManager components={withFixed} />);
+    const [first, second] = container.querySelectorAll("[draggable]");
+
+    fireEvent.dragStart(first);
+    fireEvent.dragEnter(second);
+    fireEvent.dragEnd(first);
+
+    expect(actions.reorderComponents).toHaveBeenCalledWith(["motto", "s", "memo", "b", "a"]);
   });
 });
 

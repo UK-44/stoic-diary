@@ -1,3 +1,4 @@
+import { arrangeComponents } from "./fixed";
 import {
   HABIT_TARGET_DAYS,
   type DayData,
@@ -10,7 +11,7 @@ import {
 
 /**
  * 対象日付の日記フォームを解決する（通信なし・クライアントで日付を切り替えるたびに呼ぶ）。
- * フォーム＝ユーザーの「項目一覧」に、その日の入力値と習慣の進捗を合わせたもの。
+ * フォーム＝固定の項目＋ユーザーが追加した項目に、その日の入力値と習慣の進捗を合わせたもの。
  */
 export function resolveForm(
   data: Pick<DiaryHomeData, "components" | "habitChecks">,
@@ -18,8 +19,9 @@ export function resolveForm(
   dateKey: string,
 ): ResolvedForm {
   const values = days[dateKey]?.values ?? {};
+  const { fixed, custom } = arrangeComponents(data.components);
   return {
-    components: data.components.map((c) => ({
+    components: [...fixed, ...custom].map((c) => ({
       ...c,
       message:
         c.type === "FIXED_MESSAGE" ? ((c.config as FixedMessageConfig).message ?? "") : null,
