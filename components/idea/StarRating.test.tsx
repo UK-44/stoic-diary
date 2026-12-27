@@ -15,8 +15,8 @@ describe("StarRating", () => {
   it("value 個までの星が点灯する", () => {
     render(<StarRating value={3} />);
 
-    expect(star(3)).toHaveClass("text-amber-400");
-    expect(star(4)).not.toHaveClass("text-amber-400");
+    expect(star(3)).toHaveClass("text-zinc-100");
+    expect(star(4)).not.toHaveClass("text-zinc-100");
   });
 
   it("n 番目の星を押すと n を通知する", async () => {

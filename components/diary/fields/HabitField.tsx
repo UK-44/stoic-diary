@@ -36,13 +36,13 @@ export function HabitField({ value, habits, onChange }: Props) {
         return (
           <label
             key={h.id}
-            className="flex cursor-pointer items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-3 hover:border-zinc-600"
+            className="flex cursor-pointer items-center gap-3.5 py-3"
           >
             <input
               type="checkbox"
               checked={checked}
               onChange={() => toggle(h.id, checked)}
-              className="h-5 w-5 shrink-0 accent-zinc-200"
+              className="check"
             />
             <div className="flex flex-1 flex-col gap-2">
               <div className="flex items-baseline justify-between gap-3">
@@ -51,10 +51,10 @@ export function HabitField({ value, habits, onChange }: Props) {
                 </span>
                 <span className="shrink-0 text-xs text-zinc-500">
                   {achieved ? (
-                    <span className="font-semibold text-emerald-400">目標達成 🎉</span>
+                    <span className="text-zinc-100">目標達成</span>
                   ) : (
                     <>
-                      残り <span className="font-semibold text-zinc-200">{remaining}</span> 日
+                      残り <span className="text-zinc-200">{remaining}</span> 日
                     </>
                   )}
                 </span>
@@ -82,11 +82,9 @@ function ProgressBar({
   return (
     <div className="flex items-center gap-2">
       <span className="w-4 shrink-0 text-right text-[10px] tabular-nums text-zinc-600">0</span>
-      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800">
+      <div className="h-0.5 flex-1 bg-zinc-800">
         <div
-          className={`h-full rounded-full transition-all ${
-            achieved ? "bg-emerald-400" : "bg-zinc-300"
-          }`}
+          className={`h-full transition-all ${achieved ? "bg-zinc-100" : "bg-zinc-500"}`}
           style={{ width: `${pct}%` }}
         />
       </div>

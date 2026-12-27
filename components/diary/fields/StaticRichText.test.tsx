@@ -64,6 +64,17 @@ describe("StaticRichText", () => {
     expect(p).toHaveAttribute("data-placeholder", "Write");
   });
 
+  it("bullet なら、空のときのプレースホルダを箇条書きの 1 行目に出す", () => {
+    const { container, rerender } = render(<StaticRichText html="" placeholder="問い" bullet />);
+    expect(container.querySelector(".tiptap > ul > li > p.is-editor-empty")).toHaveAttribute(
+      "data-placeholder",
+      "問い",
+    );
+
+    rerender(<StaticRichText html="<p>普通の文章</p>" placeholder="問い" bullet />);
+    expect(container.querySelector(".tiptap")!.innerHTML).toBe("<p>普通の文章</p>");
+  });
+
   it("プレースホルダ未指定なら空でもプレースホルダを出さない", () => {
     const { container } = render(<StaticRichText html="" />);
 

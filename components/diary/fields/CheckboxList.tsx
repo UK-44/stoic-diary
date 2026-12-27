@@ -35,48 +35,45 @@ export function CheckboxList({ value, placeholder, addOnBlur, onChange }: Props)
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col">
       {items.map((it, i) => (
-        <div key={i} className="flex items-center gap-2">
+        <div key={i} className="flex min-h-11 items-center gap-3.5">
           <input
             type="checkbox"
+            aria-label={it.text}
             checked={it.checked}
             onChange={() => toggle(i)}
-            className="h-4 w-4 shrink-0 accent-zinc-200"
+            className="check"
           />
           <input
             value={it.text}
             onChange={(e) => edit(i, e.target.value)}
-            className={`flex-1 bg-transparent text-sm outline-none ${it.checked ? "text-zinc-500 line-through" : "text-zinc-100"
-              }`}
+            className={`min-w-0 flex-1 bg-transparent text-[15px] outline-none ${it.checked ? "text-zinc-500" : ""}`}
           />
           <button
             type="button"
             onClick={() => remove(i)}
             aria-label="削除"
-            className="shrink-0 px-1 text-zinc-600 hover:text-zinc-300"
+            className="-mr-2 flex size-11 shrink-0 items-center justify-center text-xs text-zinc-600 hover:text-zinc-300"
           >
             ✕
           </button>
         </div>
       ))}
-      <div className="flex items-center gap-2">
-        <span className="h-4 w-4 shrink-0" aria-hidden />
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={addOnBlur ? add : undefined}
-          onKeyDown={(e) => {
-            // IME 変換確定の Enter（composition 中）では追加しない。
-            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              add();
-            }
-          }}
-          placeholder={placeholder ?? "項目を追加"}
-          className="flex-1 bg-transparent text-sm text-zinc-100 outline-none placeholder:text-zinc-600"
-        />
-      </div>
+      <input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={addOnBlur ? add : undefined}
+        onKeyDown={(e) => {
+          // IME 変換確定の Enter（composition 中）では追加しない。
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            add();
+          }
+        }}
+        placeholder={placeholder ?? "項目を追加"}
+        className="ml-[2.125rem] h-11 min-w-0 bg-transparent text-[15px] outline-none placeholder:text-zinc-600"
+      />
     </div>
   );
 }

@@ -20,22 +20,12 @@ describe("RatingTrend", () => {
     expect(container).toHaveTextContent("2021");
   });
 
-  it.each([
-    { rating: 1, color: "bg-red-500/70" },
-    { rating: 2, color: "bg-amber-500/70" },
-    { rating: 3, color: "bg-lime-500/70" },
-    { rating: 4, color: "bg-emerald-500/80" },
-  ])("評価 $rating は $color", ({ rating, color }) => {
-    const { container } = render(<RatingTrend cells={[{ key: "2026-09-20", rating }]} />);
+  it("評価が高いほど棒を高くし、未評価は線だけにする", () => {
+    const { container } = render(
+      <RatingTrend cells={[null, 1, 2, 3, 4].map((rating, i) => ({ key: `2026-09-2${i}`, rating }))} />,
+    );
 
-    expect(bars(container)[0]).toHaveClass(color);
-    expect(bars(container)[0]).toHaveStyle({ opacity: "1" });
-  });
-
-  it("未評価の日は灰色で薄く表示する", () => {
-    const { container } = render(<RatingTrend cells={[{ key: "2026-09-20", rating: null }]} />);
-
-    expect(bars(container)[0]).toHaveClass("bg-zinc-800");
-    expect(bars(container)[0]).toHaveStyle({ opacity: "0.5" });
+    const heights = ["h-px", "h-2", "h-5", "h-8", "h-11"];
+    bars(container).forEach((bar, i) => expect(bar).toHaveClass(heights[i]));
   });
 });

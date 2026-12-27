@@ -44,7 +44,7 @@ export default async function DiarySettingsPage() {
         <Link href="/settings" className="text-xs text-zinc-500 hover:text-zinc-300">
           ← Settings
         </Link>
-        <h1 className="text-xl font-bold tracking-tight">日記の構成</h1>
+        <h1 className="text-[17px]">日記の構成</h1>
         <p className="text-xs text-zinc-500">
           日記の基本の流れは固定です。その下に、好きな項目を追加して並べられます。
         </p>

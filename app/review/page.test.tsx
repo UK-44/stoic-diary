@@ -131,8 +131,8 @@ describe("Review ページ（期間）", () => {
   it("選択中の期間タブを強調する", async () => {
     await renderReview({ period: "month" });
 
-    expect(screen.getByRole("link", { name: "1ヶ月" })).toHaveClass("bg-zinc-200");
-    expect(screen.getByRole("link", { name: "1週間" })).not.toHaveClass("bg-zinc-200");
+    expect(screen.getByRole("link", { name: "1ヶ月" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "1週間" })).not.toHaveAttribute("aria-current");
   });
 });
 
@@ -276,7 +276,7 @@ describe("Review ページ（習慣状況）", () => {
 
     await renderReview();
 
-    expect(habitRow("ランニング")).toHaveTextContent("目標達成 🎉");
+    expect(habitRow("ランニング")).toHaveTextContent("目標達成");
     expect(habitRow("ランニング")).not.toHaveTextContent("残り");
   });
 
@@ -290,7 +290,7 @@ describe("Review ページ（習慣状況）", () => {
 
     await renderReview();
 
-    expect(habitRow("ランニング")).toHaveTextContent("目標達成 🎉");
+    expect(habitRow("ランニング")).toHaveTextContent("目標達成");
   });
 
   it("習慣項目が複数あっても、それぞれの項目のチェックだけを数える", async () => {

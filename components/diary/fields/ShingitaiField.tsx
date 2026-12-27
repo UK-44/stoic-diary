@@ -26,50 +26,41 @@ export function ShingitaiField({ details, value, onChange }: Props) {
     onChange({ ...value, [key]: { ...value[key], ...patch } });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       {SHINGITAI_PARTS.map(({ key, label, question }) => {
         const detail = details[key] ?? "";
         return (
           <section
             key={key}
             aria-label={label}
-            className="flex flex-col gap-4 rounded-lg border border-zinc-800 bg-zinc-900/40 p-4"
+            className="flex flex-col gap-4 border-t border-zinc-800 py-7"
           >
-            <div className="flex items-start gap-3">
-              <h3 className="shrink-0 text-2xl font-bold leading-tight text-zinc-100">{label}</h3>
+            <div className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3.5">
+              <h3 className="text-lg leading-7">{label}</h3>
               {!isRichTextEmpty(detail) && (
-                <div className="min-w-0 flex-1 border-l-2 border-zinc-600 pl-3 text-zinc-400">
+                <div className="calm calm-detail">
                   <RichTextEditor value={detail} editable={false} />
                 </div>
               )}
             </div>
-            <Block label="今日やること">
+            <div className="flex flex-col">
               <CheckboxList
                 value={value[key].todos}
                 placeholder="やることを追加"
                 addOnBlur
                 onChange={(todos) => update(key, { todos })}
               />
-            </Block>
-            <Block label="振り返り">
+              <div aria-hidden className="mb-3 ml-[2.125rem] mt-1.5 border-t border-zinc-800" />
               <RichTextEditor
                 value={value[key].reflection}
                 placeholder={question}
+                bullet
                 onChange={(reflection) => update(key, { reflection })}
               />
-            </Block>
+            </div>
           </section>
         );
       })}
-    </div>
-  );
-}
-
-function Block({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="text-xs font-medium text-zinc-500">{label}</div>
-      {children}
     </div>
   );
 }

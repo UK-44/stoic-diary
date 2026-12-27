@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import {
   useEditor,
   EditorContent,
+  Extension,
   ReactNodeViewRenderer,
   NodeViewWrapper,
   type Editor,
@@ -13,13 +14,13 @@ import {
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyle, Color } from "@tiptap/extension-text-style";
-import Placeholder from "@tiptap/extension-placeholder";
 import Youtube, {
   getEmbedUrlFromYoutubeUrl,
   isValidYoutubeUrl,
 } from "@tiptap/extension-youtube";
-import { TextSelection } from "@tiptap/pm/state";
-import { StaticRichText } from "./StaticRichText";
+import { Plugin, TextSelection } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { isRichTextEmpty, StaticRichText } from "./StaticRichText";
 
 const COLORS = ["#f87171", "#fbbf24", "#34d399", "#60a5fa", "#c084fc"];
 
@@ -46,7 +47,7 @@ function YoutubeNodeView({ node, deleteNode, editor }: NodeViewProps) {
           contentEditable={false}
           onClick={() => deleteNode()}
           aria-label="動画を削除"
-          className="absolute right-2 top-2 z-10 rounded bg-zinc-900/80 px-2 py-0.5 text-xs text-zinc-200 opacity-70 transition-opacity hover:bg-zinc-800 hover:opacity-100"
+          className="absolute right-2 top-2 z-10 bg-zinc-900/80 px-2 py-0.5 text-xs text-zinc-200 opacity-70 transition-opacity hover:bg-zinc-800 hover:opacity-100"
         >
           ✕ 削除
         </button>
@@ -60,6 +61,38 @@ function YoutubeNodeView({ node, deleteNode, editor }: NodeViewProps) {
   );
 }
 
+/**
+ * 全体が空のとき、最初の行にプレースホルダを出す（見た目は globals.css）。
+ * 公式の Placeholder は、1 行だけの箇条書きが画面に入ると消えてしまうため使わない。
+ */
+const Placeholder = Extension.create<{ placeholder: string }>({
+  name: "placeholder",
+  addOptions: () => ({ placeholder: "" }),
+  addProseMirrorPlugins() {
+    const { editor, options } = this;
+    return [
+      new Plugin({
+        props: {
+          decorations({ doc }) {
+            if (!editor.isEmpty) return null;
+            const decorations: Decoration[] = [];
+            doc.descendants((node, pos) => {
+              if (!node.isTextblock || decorations.length > 0) return;
+              decorations.push(
+                Decoration.node(pos, pos + node.nodeSize, {
+                  class: "is-editor-empty",
+                  "data-placeholder": options.placeholder,
+                }),
+              );
+            });
+            return DecorationSet.create(doc, decorations);
+          },
+        },
+      }),
+    ];
+  },
+});
+
 // 削除ボタン付き NodeView を差し込んだ YouTube 拡張。
 const YoutubeEmbed = Youtube.extend({
   addNodeView() {
@@ -71,7 +104,11 @@ type Props = {
   value: string;
   placeholder?: string;
   onChange?: (html: string) => void;
+  /** 空のとき、箇条書きの 1 行目から書き始める。 */
+  bullet?: boolean;
 };
+
+const EMPTY_BULLET = "<ul><li><p></p></li></ul>";
 
 /**
  * Notion 風のリッチテキスト入力（TipTap）。重いので RichTextEditor から遅延ロードされる。
@@ -81,7 +118,7 @@ type Props = {
  * - ⌘/Ctrl+B, ⌘/Ctrl+U も使える
  * 保存形式は HTML 文字列。
  */
-export function TiptapEditor({ value, placeholder, onChange }: Props) {
+export function TiptapEditor({ value, placeholder, onChange, bullet }: Props) {
   // handleKeyDown は useEditor の設定時点で固定されるため、最新の editor を
   // ref 経由で参照する（Tab のリスト階層操作で使う）。
   const editorRef = useRef<Editor | null>(null);
@@ -107,7 +144,7 @@ export function TiptapEditor({ value, placeholder, onChange }: Props) {
       YoutubeEmbed.configure({ nocookie: true, width: 640, height: 360 }),
       Placeholder.configure({ placeholder: placeholder ?? "Write" }),
     ],
-    content: value || "",
+    content: bullet && isRichTextEmpty(value) ? EMPTY_BULLET : value || "",
     editorProps: {
       attributes: { class: "tiptap" },
       // Esc で選択を解除 → バブルメニューを閉じる（キャレットは残す）。
@@ -144,7 +181,7 @@ export function TiptapEditor({ value, placeholder, onChange }: Props) {
   // エディタ生成前（SSR・ハイドレーション直後）は本文を静的 HTML で出しておく。
   // SSR 出力と一致させることで、JS 読み込み前から本文が見え、差し替え時もちらつかない。
   if (!editor) {
-    return <StaticRichText html={value} placeholder={placeholder ?? "Write"} />;
+    return <StaticRichText html={value} placeholder={placeholder ?? "Write"} bullet={bullet} />;
   }
 
   // 装飾を適用したら選択を折りたたみ、バブルメニューを閉じる。
@@ -159,7 +196,7 @@ export function TiptapEditor({ value, placeholder, onChange }: Props) {
     <>
       <BubbleMenu
         editor={editor}
-        className="flex items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 shadow-xl"
+        className="flex items-center gap-1 border border-zinc-700 bg-zinc-900 p-1.5 shadow-xl"
       >
         <MarkBtn active={editor.isActive("bold")} title="太字 (⌘B)" onClick={() => apply((c) => c.toggleBold())}>
           <span className="font-bold">B</span>
@@ -174,7 +211,7 @@ export function TiptapEditor({ value, placeholder, onChange }: Props) {
             type="button"
             title="文字色"
             onClick={() => apply((chain) => chain.setColor(c))}
-            className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-zinc-800"
+            className="flex h-9 w-9 items-center justify-center hover:bg-zinc-800"
           >
             <span className="h-5 w-5 rounded-full border border-zinc-600" style={{ backgroundColor: c }} />
           </button>
@@ -183,7 +220,7 @@ export function TiptapEditor({ value, placeholder, onChange }: Props) {
           type="button"
           title="色をリセット"
           onClick={() => apply((c) => c.unsetColor())}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-base text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+          className="flex h-9 w-9 items-center justify-center text-base text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
         >
           ✕
         </button>
@@ -261,7 +298,7 @@ function ListLevelBtn({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-zinc-700 text-sm text-zinc-200 transition-colors active:bg-zinc-800"
+      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 border border-zinc-700 text-sm text-zinc-200 transition-colors active:bg-zinc-800"
     >
       {children}
     </button>
@@ -284,7 +321,7 @@ function MarkBtn({
       type="button"
       title={title}
       onClick={onClick}
-      className={`flex h-9 w-9 items-center justify-center rounded-lg text-base transition-colors ${active ? "bg-zinc-200 text-zinc-900" : "text-zinc-200 hover:bg-zinc-800"
+      className={`flex h-9 w-9 items-center justify-center text-base transition-colors ${active ? "bg-zinc-200 text-zinc-900" : "text-zinc-200 hover:bg-zinc-800"
         }`}
     >
       {children}

@@ -7,7 +7,7 @@ export const metadata = { title: "AI振り返り · Stoic Diary" };
 export default function ReflectionPage() {
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-bold tracking-tight">AI振り返り</h1>
+      <h1 className="text-[17px]">AI振り返り</h1>
       <Suspense>
         <ReflectionResult />
       </Suspense>

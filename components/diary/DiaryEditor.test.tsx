@@ -92,7 +92,7 @@ describe("DiaryEditor（未記入の日）", () => {
       fireEvent.click(screen.getByRole("button", { name: "日記を書く" }));
     });
 
-    expect(screen.getByText("総合評価")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "総合評価" })).toBeInTheDocument();
     expect(saveDiaryEntry).toHaveBeenCalledTimes(1);
     expect(saveDiaryEntry).toHaveBeenCalledWith(
       expect.objectContaining({ dateKey: "2026-09-24", rating: null }),
@@ -104,8 +104,23 @@ describe("DiaryEditor（記入済みの日）", () => {
   it("項目を並び順どおりに表示する", () => {
     renderEditor();
 
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["総合評価", "今日の目標", "マイメッセージ", "やること", "メモ"]);
+    const sections = screen.getAllByRole("region").map((s) => s.getAttribute("aria-label"));
+    expect(sections).toEqual(["総合評価", "今日の目標", "マイメッセージ", "やること", "メモ"]);
+  });
+
+  it("名前は自由に追加した項目にだけ出し、固定の項目には出さない", () => {
+    renderEditor({
+      form: {
+        ...form,
+        components: [
+          component({ componentId: "memo", key: "memo", name: "メモ", type: "RICH_TEXT" }),
+          component({ componentId: "c1", key: "c1", name: "独自の項目", type: "RICH_TEXT" }),
+        ],
+      },
+    });
+
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["独自の項目"]);
+    expect(screen.getByRole("region", { name: "メモ" })).toBeInTheDocument();
   });
 
   it("既存の値と、旧形式を変換した値を入力欄に表示する", () => {

@@ -13,7 +13,7 @@ export function FixedMessage({ message }: Props) {
   // 空段落だけ（<p></p> 等）のときは何も表示しない。
   if (isRichTextEmpty(message)) return null;
   return (
-    <blockquote className="border-l-2 border-zinc-600 pl-4 text-zinc-400">
+    <blockquote className="calm">
       <RichTextEditor value={message} editable={false} />
     </blockquote>
   );

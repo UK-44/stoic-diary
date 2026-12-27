@@ -181,7 +181,7 @@ export default async function ReviewPage({
   return (
     <div className="flex flex-col gap-7">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold tracking-tight">Review</h1>
+        <h1 className="text-[17px]">Review</h1>
         <div className="flex gap-1 text-sm">
           <Tab href="/review?period=week" label="1週間" active={periodType === "WEEK"} />
           <Tab href="/review?period=month" label="1ヶ月" active={periodType === "MONTH"} />
@@ -193,21 +193,21 @@ export default async function ReviewPage({
         <Link prefetch href={base(prevStart)} className="text-zinc-400 hover:text-zinc-100">
           ← 前へ
         </Link>
-        <span className="font-medium">{periodLabel}</span>
+        <span>{periodLabel}</span>
         <Link prefetch href={base(nextStart)} className="text-zinc-400 hover:text-zinc-100">
           次へ →
         </Link>
       </div>
 
       {/* サマリー（評価推移＋指標） */}
-      <section className="flex flex-col gap-4 rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
+      <section className="flex flex-col gap-5 border-y border-zinc-800 py-6">
         <RatingTrend cells={cells} />
         <div className="flex gap-6 text-sm">
           <span className="text-zinc-400">
-            記入 <span className="font-semibold text-zinc-100">{entries.length}</span> / {days.length} 日
+            記入 <span className="text-zinc-100">{entries.length}</span> / {days.length} 日
           </span>
           <span className="text-zinc-400">
-            平均評価 <span className="font-semibold text-zinc-100">{avg}</span>
+            平均評価 <span className="text-zinc-100">{avg}</span>
           </span>
         </div>
       </section>
@@ -230,21 +230,21 @@ export default async function ReviewPage({
       {/* 習慣状況 */}
       {habitStatuses.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+          <h2 className="text-xs text-zinc-500">
             習慣状況
           </h2>
-          <ul className="flex flex-col divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+          <ul className="flex flex-col divide-y divide-zinc-800 border-y border-zinc-800">
             {habitStatuses.map((h) => (
-              <li key={h.id} className="flex flex-col gap-3 px-4 py-3">
+              <li key={h.id} className="flex flex-col gap-3 py-4">
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-sm">{h.name}</span>
                   <span className="shrink-0 text-right text-xs">
                     {h.achieved ? (
-                      <span className="font-semibold text-emerald-400">目標達成 🎉</span>
+                      <span className="text-zinc-100">目標達成</span>
                     ) : (
                       <span className="text-zinc-400">
                         残り{" "}
-                        <span className="font-semibold text-zinc-100">{h.remaining}</span>
+                        <span className="text-zinc-100">{h.remaining}</span>
                         {" / "}
                         {h.targetDays} 日
                       </span>
@@ -257,12 +257,12 @@ export default async function ReviewPage({
                     <div key={d.key} className="flex w-5 flex-col items-center gap-1">
                       <span
                         title={d.state === "done" ? "達成" : d.state === "miss" ? "未達成" : "未来"}
-                        className={`h-1.5 w-1.5 rounded-full ${
+                        className={`h-1.5 w-1.5 ${
                           d.state === "done"
-                            ? "bg-emerald-400"
+                            ? "bg-zinc-100"
                             : d.state === "miss"
-                              ? "bg-red-400"
-                              : "bg-zinc-700"
+                              ? "border border-zinc-500"
+                              : "bg-zinc-800"
                         }`}
                       />
                       <span className="text-[10px] tabular-nums text-zinc-500">{d.day}</span>
@@ -277,27 +277,27 @@ export default async function ReviewPage({
 
       {/* 期間内の日記一覧 */}
       <section className="flex flex-col gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+        <h2 className="text-xs text-zinc-500">
           この期間の日記
         </h2>
         {entries.length === 0 ? (
           <p className="text-sm text-zinc-500">この期間の記入はありません。</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+          <ul className="flex flex-col divide-y divide-zinc-800 border-y border-zinc-800">
             {entries.map((e) => {
               const key = dateToKey(e.date);
               return (
                 <li key={key}>
                   <Link
                     href={`/?d=${key}`}
-                    className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-zinc-900"
+                    className="flex items-center justify-between gap-4 py-4 hover:text-zinc-50"
                   >
-                    <span className="font-mono text-sm">{key}</span>
+                    <span className="text-sm">{key}</span>
                     <span className="flex-1 truncate text-sm text-zinc-400">
                       {previewFromValues(e.values)}
                     </span>
                     {e.rating != null && (
-                      <span className="shrink-0 rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
+                      <span className="shrink-0 text-xs text-zinc-500">
                         {RATING_LABELS[e.rating]}
                       </span>
                     )}
@@ -320,8 +320,9 @@ function Tab({ href, label, active }: { href: string; label: string; active: boo
     <Link
       prefetch
       href={href}
-      className={`rounded-full px-3 py-1 ${
-        active ? "bg-zinc-200 text-zinc-900" : "text-zinc-400 hover:text-zinc-100"
+      aria-current={active ? "page" : undefined}
+      className={`border-t px-3 pt-2 ${
+        active ? "border-zinc-100 text-zinc-50" : "border-transparent text-zinc-500 hover:text-zinc-100"
       }`}
     >
       {label}

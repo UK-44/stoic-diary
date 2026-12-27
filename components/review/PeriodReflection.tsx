@@ -68,7 +68,7 @@ export function PeriodReflection({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-7">
       <Block label={goalLabel}>
         <Field
           value={fields.goal}
@@ -110,7 +110,7 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
 function Block({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{label}</label>
+      <label className="text-xs text-zinc-500">{label}</label>
       {children}
     </div>
   );
@@ -127,7 +127,7 @@ function Field({
   onChange: (html: string) => void;
 }) {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 focus-within:border-zinc-500">
+    <div className="border-b border-zinc-800 pb-3 focus-within:border-zinc-500">
       <RichTextEditor value={value} placeholder={placeholder} onChange={onChange} />
     </div>
   );

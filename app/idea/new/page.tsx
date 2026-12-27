@@ -9,7 +9,7 @@ export default function NewIdeaPage() {
         <Link href="/idea" className="text-xs text-zinc-500 hover:text-zinc-300">
           ← Idea
         </Link>
-        <h1 className="text-xl font-bold tracking-tight">アイデアを追加</h1>
+        <h1 className="text-[17px]">アイデアを追加</h1>
       </div>
       <IdeaForm />
     </div>

@@ -62,7 +62,7 @@ export function IdeaForm({ initial }: { initial?: IdeaFormValue }) {
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="見出し"
-        className="w-full border-none bg-transparent text-lg font-semibold outline-none placeholder:text-zinc-600"
+        className="w-full border-none bg-transparent text-lg outline-none placeholder:text-zinc-600"
       />
 
       <div className="flex flex-wrap items-center gap-4">
@@ -70,7 +70,7 @@ export function IdeaForm({ initial }: { initial?: IdeaFormValue }) {
         <LabelPicker value={label} onChange={setLabel} />
       </div>
 
-      <div className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2">
+      <div className="border-y border-zinc-800 py-4">
         <RichTextEditor value={initial?.content ?? ""} placeholder="メモ（自由記述）" onChange={setContent} />
       </div>
 
@@ -78,7 +78,7 @@ export function IdeaForm({ initial }: { initial?: IdeaFormValue }) {
         <button
           onClick={handleSave}
           disabled={isPending}
-          className="rounded bg-zinc-100 px-5 py-2 text-sm font-medium text-zinc-900 hover:bg-white disabled:opacity-50"
+          className="border border-zinc-500 px-5 py-2 text-sm text-zinc-100 hover:border-zinc-100 disabled:opacity-50"
         >
           {isPending ? "保存中…" : editing ? "保存" : "追加"}
         </button>
@@ -86,7 +86,7 @@ export function IdeaForm({ initial }: { initial?: IdeaFormValue }) {
           <button
             onClick={handleDelete}
             disabled={isPending}
-            className="rounded border border-zinc-700 px-4 py-2 text-sm text-red-400 hover:bg-zinc-900"
+            className="border border-zinc-700 px-4 py-2 text-sm text-red-400 hover:bg-zinc-900"
           >
             削除
           </button>
@@ -111,10 +111,11 @@ function LabelPicker({
           key={l.value}
           type="button"
           onClick={() => onChange(value === l.value ? null : l.value)}
-          className={`rounded-full px-3 py-1 text-xs transition-colors ${
+          aria-pressed={value === l.value}
+          className={`border-t px-3 py-2 text-xs transition-colors ${
             value === l.value
-              ? "bg-zinc-200 text-zinc-900"
-              : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+              ? "border-zinc-100 text-zinc-50"
+              : "border-zinc-800 text-zinc-500 hover:text-zinc-300"
           }`}
         >
           {l.text}

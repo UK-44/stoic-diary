@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 
 const { pathname } = vi.hoisted(() => ({ pathname: { current: "/" } }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 
 import { AppNav } from "./AppNav";
 
-/** サイドメニューで強調されている（背景色つきの）メニュー名。 */
+/** サイドメニューで現在のページとして示されているメニュー名。 */
 const activeLabels = () =>
-  screen
+  within(screen.getByRole("complementary"))
     .getAllByRole("link")
-    .filter((a) => a.classList.contains("bg-zinc-800"))
+    .filter((a) => a.getAttribute("aria-current") === "page")
     .map((a) => a.textContent);
 
 beforeEach(() => {

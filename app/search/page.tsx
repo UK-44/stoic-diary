@@ -48,7 +48,7 @@ export default async function SearchPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-bold tracking-tight">Search</h1>
+      <h1 className="text-[17px]">Search</h1>
 
       <form method="get" className="flex flex-col gap-2 sm:flex-row">
         <input
@@ -56,12 +56,12 @@ export default async function SearchPage({
           name="q"
           defaultValue={q}
           placeholder="キーワード"
-          className="flex-1 rounded border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+          className="flex-1 border-b border-zinc-700 bg-transparent py-2 text-sm outline-none focus:border-zinc-500"
         />
         <select
           name="c"
           defaultValue={c}
-          className="rounded border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+          className="border-b border-zinc-700 bg-transparent py-2 text-sm outline-none focus:border-zinc-500"
         >
           <option value="">すべての項目</option>
           {components.map((comp) => (
@@ -72,7 +72,7 @@ export default async function SearchPage({
         </select>
         <button
           type="submit"
-          className="rounded bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-white"
+          className="border border-zinc-500 px-4 py-2 text-sm text-zinc-100 hover:border-zinc-100"
         >
           検索
         </button>
@@ -83,13 +83,13 @@ export default async function SearchPage({
       ) : results.length === 0 ? (
         <p className="text-sm text-zinc-500">該当する日記はありません。</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+        <ul className="flex flex-col divide-y divide-zinc-800 border-y border-zinc-800">
           {results.map((e) => {
             const key = dateToKey(e.date);
             return (
               <li key={key}>
-                <Link href={`/?d=${key}`} className="flex flex-col gap-1 px-4 py-3 hover:bg-zinc-900">
-                  <span className="font-mono text-sm">{key}</span>
+                <Link href={`/?d=${key}`} className="flex flex-col gap-1 py-4 hover:text-zinc-50">
+                  <span className="text-sm">{key}</span>
                   <span className="truncate text-sm text-zinc-400">{previewFromValues(e.values)}</span>
                 </Link>
               </li>

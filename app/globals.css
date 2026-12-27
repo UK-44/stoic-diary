@@ -1,12 +1,80 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/*
+ * 配色「墨」。わずかに温かみのある黒と生成りの文字だけで組み、面・影・角丸は使わない。
+ * 選択中や見出しは、文字の太さや色ではなく、明るさと細い線で示す。
+ */
+@theme {
+  --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+
+  --color-zinc-50: #f0eee8;
+  --color-zinc-100: #dcdad4;
+  --color-zinc-200: #dcdad4;
+  --color-zinc-300: #c2c0ba;
+  --color-zinc-400: #a3a19b;
+  --color-zinc-500: #8a8883;
+  --color-zinc-600: #6e6c67;
+  --color-zinc-700: #45443f;
+  --color-zinc-800: #2b2a28;
+  --color-zinc-900: #191918;
+  --color-zinc-950: #0e0e0d;
+  --color-red-300: #dba094;
+  --color-red-400: #c98476;
 }
 
-body {
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+html {
+  color-scheme: dark;
+}
+
+/* チェック欄 */
+.check {
+  appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--color-zinc-600);
+  border-radius: 0;
+  cursor: pointer;
+}
+.check:checked {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23dcdad4' stroke-width='1.4'%3E%3Cpath d='M2 6.4 4.8 9 10 3.2'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+}
+
+/*
+ * 座右の銘と心技体の詳細。保存された文面の装飾（色・太字）は変えずに、
+ * 色の付いた行を明るい文字、それ以外を控えめな文字として見せる。
+ */
+.calm {
+  color: var(--color-zinc-400);
+}
+.calm .tiptap {
+  line-height: 1.95;
+}
+.calm .tiptap p:empty,
+.calm .tiptap p:has(> br:only-child) {
+  height: 0.9rem;
+}
+.calm .tiptap strong {
+  font-weight: inherit;
+}
+.calm .tiptap span[style*="color"] {
+  color: var(--color-zinc-100) !important;
+}
+/* 詳細は「色付きの 1 行目 → 改行 → 本文」という形で入っている。 */
+.calm-detail .tiptap {
+  font-size: 13px;
+  line-height: 24px;
+}
+.calm-detail .tiptap span[style*="color"] {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+  line-height: 28px;
+}
+.calm-detail .tiptap span[style*="color"] + br {
+  display: none;
 }
 
 /* 日記の日付切替スライド（新しい日付＝右から / 古い日付＝左から） */
@@ -23,8 +91,8 @@ body {
 
 /* TipTap リッチテキストエディタ（枠なし・本文として地続き） */
 .tiptap {
-  font-size: 0.95rem;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 28px;
   cursor: text;
 }
 .tiptap:focus {
@@ -54,6 +122,11 @@ body {
 .tiptap ul ul ul {
   list-style: square;
 }
+/* 最上位の箇条書きは、本文の始まりをチェック欄の文字とそろえる */
+.tiptap > ul > li,
+.tiptap > ol > li {
+  padding-left: 14px;
+}
 .tiptap li > p {
   margin: 0;
 }
@@ -66,21 +139,27 @@ body {
   max-width: 100%;
   aspect-ratio: 16 / 9;
   height: auto;
-  border-radius: 0.5rem;
-  border: 1px solid #27272a;
+  border: 1px solid var(--color-zinc-800);
 }
 /* 選択中の埋め込みノードを分かりやすく */
 .tiptap div[data-youtube-video].ProseMirror-selectednode iframe {
-  outline: 2px solid #52525b;
+  outline: 2px solid var(--color-zinc-600);
 }
 .tiptap strong {
-  font-weight: 700;
+  font-weight: 600;
 }
-/* Placeholder（空のとき） */
+/* Placeholder（空のとき）。float だと箇条書きの中で表示されないため、重ねて置く。 */
+.tiptap p.is-editor-empty:first-child {
+  position: relative;
+  min-height: 28px;
+}
 .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: #52525b;
-  float: left;
-  height: 0;
+  position: absolute;
+  inset: 0 0 auto;
+  color: var(--color-zinc-500);
   pointer-events: none;
+}
+.tiptap li:has(> p.is-editor-empty)::marker {
+  color: var(--color-zinc-500);
 }

@@ -97,8 +97,8 @@ describe("IdeaForm（編集）", () => {
     render(<IdeaForm initial={existing} />);
 
     expect(screen.getByPlaceholderText("見出し")).toHaveValue("既存の見出し");
-    expect(screen.getByRole("button", { name: "2 つ星" })).toHaveClass("text-amber-400");
-    expect(screen.getByRole("button", { name: "3 つ星" })).not.toHaveClass("text-amber-400");
+    expect(screen.getByRole("button", { name: "2 つ星" })).toHaveClass("text-zinc-100");
+    expect(screen.getByRole("button", { name: "3 つ星" })).not.toHaveClass("text-zinc-100");
     expect(screen.getByRole("button", { name: "保存" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "削除" })).toBeInTheDocument();
   });

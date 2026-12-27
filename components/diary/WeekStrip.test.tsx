@@ -18,7 +18,7 @@ const dayLink = (key: string) =>
   screen.getAllByRole("link").find((a) => a.getAttribute("href") === `/?d=${key}`)!;
 
 const hasEntryMark = (link: HTMLElement) =>
-  link.querySelector(".bg-emerald-400") !== null;
+  link.hasAttribute("data-has-entry");
 
 describe("WeekStrip", () => {
   it("選択日を含む週（日曜始まり）の 7 日を、その日へのリンクとして表示する", () => {
@@ -40,15 +40,15 @@ describe("WeekStrip", () => {
   it("選択日を強調する", () => {
     render(<WeekStrip {...props} />);
 
-    expect(dayLink("2026-09-24")).toHaveClass("bg-zinc-800");
-    expect(dayLink("2026-09-23")).not.toHaveClass("bg-zinc-800");
+    expect(dayLink("2026-09-24")).toHaveAttribute("aria-current", "date");
+    expect(dayLink("2026-09-23")).not.toHaveAttribute("aria-current");
   });
 
-  it("今日の日付を太字にする", () => {
+  it("今日の日付を見分けられるようにする", () => {
     render(<WeekStrip {...props} />);
 
-    expect(within(dayLink("2026-09-25")).getByText("25")).toHaveClass("font-bold");
-    expect(within(dayLink("2026-09-24")).getByText("24")).not.toHaveClass("font-bold");
+    expect(dayLink("2026-09-25")).toHaveAttribute("data-today");
+    expect(dayLink("2026-09-24")).not.toHaveAttribute("data-today");
   });
 
   it("記入済みの日に印を付ける", () => {

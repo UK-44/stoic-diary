@@ -74,9 +74,9 @@ export function DiaryHome({ initial, goals }: Props) {
   const form = useMemo(() => resolveForm(meta, days, selected), [meta, days, selected]);
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4">
-        <h1 className="text-center text-xl font-bold tracking-tight">{prettyDate(selected)}</h1>
+    <div className="flex flex-col">
+      <header className="mb-3 flex flex-col gap-5">
+        <h1 className="text-center text-[17px]">{prettyDate(selected)}</h1>
         <WeekStrip
           selectedKey={selected}
           todayKey={meta.today}
@@ -86,27 +86,26 @@ export function DiaryHome({ initial, goals }: Props) {
         />
       </header>
 
-      {goals.aspiration && (
-        <section className="relative overflow-hidden rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/15 via-zinc-900 to-zinc-900 px-6 py-6 shadow-lg shadow-amber-950/20">
-          <h2 className="text-xs font-semibold tracking-widest text-amber-300">目指す姿</h2>
-          <p className="mt-3 whitespace-pre-line text-2xl font-semibold leading-relaxed text-zinc-50 md:text-3xl">
-            {goals.aspiration}
-          </p>
-        </section>
-      )}
-
-      {goals.longTermGoal && (
-        <section className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold tracking-wide text-zinc-400">長期目標</h2>
-            {goals.longTermGoalDate && (
-              <span className="text-xs text-zinc-500">〜 {goals.longTermGoalDate}</span>
-            )}
-          </div>
-          <p className="whitespace-pre-line text-lg font-semibold leading-relaxed text-zinc-100">
-            {goals.longTermGoal}
-          </p>
-        </section>
+      {(goals.aspiration || goals.longTermGoal) && (
+        <div className="flex min-h-28 flex-col justify-center gap-5 border-t border-zinc-800 py-6">
+          {goals.aspiration && (
+            <section>
+              <h2 className="mb-1 text-xs text-zinc-500">目指す姿</h2>
+              <p className="whitespace-pre-line text-[22px] leading-9 tracking-widest text-zinc-50">
+                {goals.aspiration}
+              </p>
+            </section>
+          )}
+          {goals.longTermGoal && (
+            <section>
+              <div className="mb-1 flex items-baseline justify-between gap-3 text-xs text-zinc-500">
+                <h2>長期目標</h2>
+                {goals.longTermGoalDate && <span>〜 {goals.longTermGoalDate}</span>}
+              </div>
+              <p className="whitespace-pre-line text-[15px] leading-7">{goals.longTermGoal}</p>
+            </section>
+          )}
+        </div>
       )}
 
       <DiaryPane dateKey={selected}>
@@ -124,7 +123,7 @@ export function DiaryHome({ initial, goals }: Props) {
             <p className="text-sm text-zinc-500">日記を読み込めませんでした。</p>
             <button
               onClick={() => void loadAround(selected, { force: true })}
-              className="rounded-full bg-zinc-100 px-6 py-2.5 text-sm font-medium text-zinc-900 hover:bg-white"
+              className="border border-zinc-500 px-6 py-2.5 text-sm text-zinc-100 hover:border-zinc-100"
             >
               再読み込み
             </button>

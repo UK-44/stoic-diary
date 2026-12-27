@@ -40,14 +40,14 @@ describe("HabitField", () => {
       <HabitField value={{ run: true }} habits={[habit({ checkedBefore: 20 })]} onChange={vi.fn()} />,
     );
 
-    expect(row("ランニング")).toHaveTextContent("目標達成 🎉");
+    expect(row("ランニング")).toHaveTextContent("目標達成");
     expect(row("ランニング")).not.toHaveTextContent("残り");
   });
 
   it("目標を超えても残りはマイナスにならない（目標達成のまま）", () => {
     render(<HabitField value={{}} habits={[habit({ checkedBefore: 30 })]} onChange={vi.fn()} />);
 
-    expect(row("ランニング")).toHaveTextContent("目標達成 🎉");
+    expect(row("ランニング")).toHaveTextContent("目標達成");
   });
 
   it("習慣ごとに別々に計算する", () => {

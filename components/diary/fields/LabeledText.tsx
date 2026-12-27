@@ -15,7 +15,7 @@ export function LabeledText({ groups, value, onChange }: Props) {
     <div className="flex flex-col gap-4">
       {groups.map((label) => (
         <div key={label} className="flex flex-col gap-1.5">
-          <div className="text-sm font-medium text-zinc-300">{label}</div>
+          <div className="text-sm text-zinc-300">{label}</div>
           <RichTextEditor
             value={value[label] ?? ""}
             onChange={(html) => onChange({ ...value, [label]: html })}

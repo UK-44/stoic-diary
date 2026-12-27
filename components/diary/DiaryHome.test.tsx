@@ -72,12 +72,10 @@ describe("DiaryHome（目指す姿と長期目標）", () => {
   it("目指す姿 → 長期目標 → 総合評価の順に並び、対象日は長期目標にだけ付く", async () => {
     await renderHome();
 
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "目指す姿",
-      "長期目標",
-      "総合評価",
-      "メモ",
-    ]);
+    const text = document.body.textContent!;
+    const order = ["目指す姿", "長期目標", "悪い"].map((t) => text.indexOf(t));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order).not.toContain(-1);
     expect(screen.getByText("目指す姿").parentElement).not.toHaveTextContent("2027-03-01");
     expect(screen.getByText("〜 2027-03-01")).toBeInTheDocument();
   });
@@ -213,12 +211,12 @@ describe("DiaryHome（編集とサーバーデータの突き合わせ）", () =
   it("日記を書き始めた日には記入済みの印が付く", async () => {
     await renderHome("2026-09-22");
     const link = screen.getByRole("link", { name: /22/ });
-    expect(link.querySelector(".bg-emerald-400")).toBeNull();
+    expect(link).not.toHaveAttribute("data-has-entry");
 
     fireEvent.click(screen.getByRole("button", { name: "日記を書く" }));
     await act(async () => {});
 
-    expect(link.querySelector(".bg-emerald-400")).not.toBeNull();
+    expect(link).toHaveAttribute("data-has-entry");
   });
 });
 

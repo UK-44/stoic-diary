@@ -16,6 +16,7 @@ import {
   type ResolvedComponent,
   type ResolvedForm,
 } from "@/lib/diary/types";
+import { FIXED_KEYS } from "@/lib/diary/fixed";
 import { editDay, getServerState, getState, subscribe, type SaveStatus } from "./diary-store";
 import { RichTextEditor } from "./fields/RichTextEditor";
 import { LabeledText } from "./fields/LabeledText";
@@ -72,7 +73,7 @@ export function DiaryEditor({
             setStarted(true);
             editDay(dateKey, {}, { immediate: true });
           }}
-          className="rounded-full bg-zinc-100 px-6 py-2.5 text-sm font-medium text-zinc-900 hover:bg-white"
+          className="border border-zinc-500 px-6 py-2.5 text-sm text-zinc-100 hover:border-zinc-100"
         >
           日記を書く
         </button>
@@ -81,40 +82,41 @@ export function DiaryEditor({
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col">
       {/* コア: 総合評価（4 段階） */}
-      <Field label="総合評価">
-        <div className="flex gap-2">
-          {[1, 2, 3, 4].map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => {
-                const next = rating === n ? null : n;
-                setRating(next);
-                editDay(dateKey, { rating: next });
-              }}
-              className={`flex-1 rounded-lg border px-3 py-2 text-sm transition-colors ${rating === n
-                ? "border-zinc-300 bg-zinc-200 text-zinc-900"
-                : "border-zinc-800 text-zinc-300 hover:border-zinc-600"
-                }`}
-            >
-              {RATING_LABELS[n]}
-            </button>
-          ))}
-        </div>
-      </Field>
+      <section aria-label="総合評価" className="mb-11 flex">
+        {[1, 2, 3, 4].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => {
+              const next = rating === n ? null : n;
+              setRating(next);
+              editDay(dateKey, { rating: next });
+            }}
+            aria-pressed={rating === n}
+            className={`h-13 flex-1 border-t text-[15px] transition-colors ${rating === n
+              ? "border-zinc-100 text-zinc-50"
+              : "border-zinc-800 text-zinc-500 hover:text-zinc-300"
+              }`}
+          >
+            {RATING_LABELS[n]}
+          </button>
+        ))}
+      </section>
 
       {/* 固定の項目（座右の銘 → 心技体 → メモ）に続けて、自由に追加した項目 */}
       {form.components
         .filter((c) => !(c.key === "motto" && isRichTextEmpty(c.message ?? "")))
         .map((c) => (
-          <Field key={c.componentId} label={c.name}>
+          <Field key={c.componentId} label={c.name} componentKey={c.key}>
             {renderComponent(c, values[c.componentId], (next) => setValue(c.componentId, next))}
           </Field>
         ))}
 
-      <SaveIndicator status={status} />
+      <div className="mb-4 min-h-4">
+        <SaveIndicator status={status} />
+      </div>
 
       {/* 最下部: 今日の入力内容と長期目標を Claude に渡して振り返る */}
       <AiReflectionButton
@@ -149,12 +151,28 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** 固定の項目は見れば分かるので見出しを出さない。自由に追加した項目だけ名前を出す。 */
+function Field({
+  label,
+  componentKey,
+  children,
+}: {
+  label: string;
+  componentKey: string;
+  children: React.ReactNode;
+}) {
+  if (componentKey === "motto") {
+    return (
+      <section aria-label={label} className="mb-12">
+        {children}
+      </section>
+    );
+  }
+  // 心技体は、心・技・体それぞれが区切り線を持つ。
+  if (componentKey === "shingitai") return <section aria-label={label}>{children}</section>;
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
-        {label}
-      </h2>
+    <section aria-label={label} className="flex flex-col gap-3 border-t border-zinc-800 py-7">
+      {!FIXED_KEYS.includes(componentKey) && <h2 className="text-xs text-zinc-500">{label}</h2>}
       {children}
     </section>
   );
@@ -173,6 +191,7 @@ function renderComponent(
         <RichTextEditor
           value={(value as string) ?? ""}
           placeholder={(c.config as RichTextConfig).placeholder}
+          bullet={c.key === "memo"}
           onChange={onChange}
         />
       );

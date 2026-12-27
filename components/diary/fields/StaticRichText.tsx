@@ -19,12 +19,27 @@ function fillEmptyParagraphs(html: string): string {
  * DOM は TipTap の EditorContent（div > .tiptap）に揃え、差し替え時に見た目がずれないようにする。
  * HTML はオーナー本人がエディタで保存したものだけを想定している。
  */
-export function StaticRichText({ html, placeholder }: { html: string; placeholder?: string }) {
+export function StaticRichText({
+  html,
+  placeholder,
+  bullet,
+}: {
+  html: string;
+  placeholder?: string;
+  bullet?: boolean;
+}) {
   if (placeholder !== undefined && isRichTextEmpty(html)) {
+    const empty = <p className="is-editor-empty" data-placeholder={placeholder} />;
     return (
       <div>
         <div className="tiptap">
-          <p className="is-editor-empty" data-placeholder={placeholder} />
+          {bullet ? (
+            <ul>
+              <li>{empty}</li>
+            </ul>
+          ) : (
+            empty
+          )}
         </div>
       </div>
     );

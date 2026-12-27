@@ -17,7 +17,7 @@ export function StarRating({ value, onChange, readOnly }: Props) {
           disabled={readOnly}
           onClick={() => onChange?.(value === n ? 0 : n)}
           className={`text-lg leading-none ${readOnly ? "cursor-default" : "cursor-pointer"} ${
-            n <= value ? "text-amber-400" : "text-zinc-700"
+            n <= value ? "text-zinc-100" : "text-zinc-700"
           }`}
           aria-label={`${n} つ星`}
         >

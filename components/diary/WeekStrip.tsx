@@ -15,6 +15,9 @@ type Props = {
   onViewChange?: (key: string) => void;
 };
 
+// タッチ操作ではスワイプで切り替えるので、読み上げ用にだけ残す。
+const ARROW = "px-1 text-zinc-500 hover:text-zinc-100 pointer-coarse:sr-only";
+
 /**
  * 週の日付ストリップ。左右スワイプ / 横スクロール / ‹ › で週単位に切替できる
  * （週送りも日付の選択もクライアント側で即時に行う）。
@@ -69,13 +72,13 @@ export function WeekStrip({ selectedKey, todayKey, entryDates, onSelect, onViewC
       <button
         onClick={() => changeWeek(-1)}
         aria-label="前の週"
-        className="px-1 text-zinc-500 hover:text-zinc-100"
+        className={ARROW}
       >
         ‹
       </button>
       <div
         key={viewDate}
-        className={`grid flex-1 grid-cols-7 gap-1 ${
+        className={`grid flex-1 grid-cols-7 ${
           dir > 0 ? "slide-in-right" : dir < 0 ? "slide-in-left" : ""
         }`}
       >
@@ -95,15 +98,18 @@ export function WeekStrip({ selectedKey, todayKey, entryDates, onSelect, onViewC
                 e.preventDefault();
                 onSelect(key);
               }}
-              className={`flex flex-col items-center gap-1 rounded-lg py-2 text-center transition-colors ${
-                selected ? "bg-zinc-800" : "hover:bg-zinc-900"
+              aria-current={selected ? "date" : undefined}
+              data-today={isToday || undefined}
+              data-has-entry={hasEntry || undefined}
+              className={`flex h-17 flex-col items-center justify-center gap-1.5 border-t text-center transition-colors ${
+                selected
+                  ? "border-zinc-100 text-zinc-50"
+                  : `border-transparent hover:text-zinc-50 ${isToday ? "text-zinc-100" : "text-zinc-400"}`
               }`}
             >
-              <span className="text-[10px] text-zinc-500">{weekdayJa(key)}</span>
-              <span className={`text-sm ${isToday ? "font-bold text-zinc-100" : "text-zinc-300"}`}>
-                {dayOfMonth(key)}
-              </span>
-              <span className={`h-1.5 w-1.5 rounded-full ${hasEntry ? "bg-emerald-400" : "bg-transparent"}`} />
+              <span className="text-[11px] text-zinc-500">{weekdayJa(key)}</span>
+              <span className="text-[15px]">{dayOfMonth(key)}</span>
+              <span className={`h-0.5 w-3 ${hasEntry ? "bg-zinc-500" : "bg-transparent"}`} />
             </Link>
           );
         })}
@@ -111,7 +117,7 @@ export function WeekStrip({ selectedKey, todayKey, entryDates, onSelect, onViewC
       <button
         onClick={() => changeWeek(1)}
         aria-label="次の週"
-        className="px-1 text-zinc-500 hover:text-zinc-100"
+        className={ARROW}
       >
         ›
       </button>

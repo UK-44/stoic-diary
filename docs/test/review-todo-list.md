@@ -30,7 +30,7 @@
 - [x] HTML は文字として表示する
 
 ## 評価の推移（components/review/RatingTrend.tsx）
-- [x] 日ごとに評価に応じた色の棒を出す（未評価は薄く）
+- [x] 日ごとに評価に応じた高さの棒を出す（未評価は線だけ）
 
 ## 振り返り入力（components/review/PeriodReflection.tsx）
 - [x] 週なら「週間目標」、月なら「月間目標」を見出しにする
