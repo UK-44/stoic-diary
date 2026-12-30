@@ -240,7 +240,7 @@ describe("updateComponent", () => {
   });
 });
 
-describe("習慣の数と、66 回目の答え", () => {
+describe("66 日目の答え", () => {
   const habit = (id: string, o = {}) => ({ id, name: id, since: "2027-01-01", ...o });
   const saved = (...items: object[]) => {
     const row = { id: "ab", type: "ABSTAIN", config: { items } };
@@ -252,14 +252,13 @@ describe("習慣の数と、66 回目の答え", () => {
     return (args as { data: { config: { items: AbstainItem[] } } }).data.config.items;
   };
 
-  it("同時に取り組めるのは 3 つまで（身についたものは数えない）", async () => {
-    saved(habit("a"));
-    const three = [habit("a"), habit("b"), habit("c")];
+  it("設定を更新しても、身についた日などの記録を残し、数は制限しない", async () => {
+    const items = ["a", "b", "c", "d"].map((id) => habit(id, { formedOn: "2027-03-07" }));
+    const active = ["e", "f", "g", "h"].map((id) => habit(id));
+    saved(...items);
 
-    expect((await updateComponent("ab", { name: "習慣", items: [...three, habit("d")] })).ok).toBe(false);
-    expect(prisma.diaryComponent.update).not.toHaveBeenCalled();
-    const formed = habit("d", { formedOn: "2027-03-07" });
-    expect((await updateComponent("ab", { name: "習慣", items: [...three, formed] })).ok).toBe(true);
+    expect((await updateComponent("ab", { name: "習慣", items: [...items, ...active] })).ok).toBe(true);
+    expect(updated()).toHaveLength(8);
     expect(updated()[3].formedOn).toBe("2027-03-07");
   });
 
@@ -287,10 +286,9 @@ describe("習慣の数と、66 回目の答え", () => {
     expect(updated()[1]).not.toHaveProperty("formedOn");
   });
 
-  it("枠が空いていなければ、もう一度は始められない", async () => {
-    saved(habit("a", { formedOn: "2027-03-07" }), habit("b"), habit("c"), habit("d"));
+  it("存在しない習慣には答えられない", async () => {
+    saved(habit("a"));
 
-    expect((await answerHabitCheck("a", "again")).ok).toBe(false);
     expect((await answerHabitCheck("x", "formed")).ok).toBe(false);
     expect(prisma.diaryComponent.update).not.toHaveBeenCalled();
   });

@@ -24,7 +24,6 @@ import {
   groupAnswers,
   habitProgress,
   isActive,
-  MAX_ACTIVE_HABITS,
 } from "@/lib/diary/progress";
 import {
   previewFromValues,
@@ -289,7 +288,7 @@ export default async function ReviewPage({
                 key={r.item.id}
                 {...r}
                 today={today}
-                canRestart={active.length < MAX_ACTIVE_HABITS && !activeNames.has(r.item.name)}
+                canRestart={!activeNames.has(r.item.name)}
               />
             ))}
           </ul>

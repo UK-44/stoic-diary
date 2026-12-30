@@ -8,8 +8,6 @@ import { isAbstainValue, type AbstainItem, type AbstainProgress } from "./types"
 export const HABIT_GOAL = 66;
 /** 「まだ」と答えたあと、次に問うまでの OK の回数。 */
 const ASK_AGAIN_AFTER = 22;
-/** 同時に取り組める習慣の数（やること・やらないことの合計）。 */
-export const MAX_ACTIVE_HABITS = 3;
 /** addedOn を残す前に登録した習慣を、登録したとみなす日。 */
 export const FIRST_TRACKED_DAY = "2026-12-30";
 

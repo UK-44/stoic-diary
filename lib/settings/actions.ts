@@ -6,7 +6,6 @@ import { requireUser } from "@/lib/auth";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { dateKeyToUtcDate, isDateKey, todayKey } from "@/lib/date";
 import { FIXED_KEYS } from "@/lib/diary/fixed";
-import { isActive, MAX_ACTIVE_HABITS } from "@/lib/diary/progress";
 import {
   abstainKind,
   type AbstainConfig,
@@ -139,13 +138,6 @@ export async function updateComponent(
   if (input.name.trim() === "") return { ok: false, error: "項目名を入力してください" };
   // 心技体の詳細は DB で管理する。画面からの更新で消してしまわないようにする。
   if (existing.type === "SHINGITAI") return { ok: false, error: "この項目は変更できません" };
-  if (existing.type === "ABSTAIN") {
-    const active = (items: AbstainItem[] = []) =>
-      items.filter((it) => isActive(it) && it.name.trim() !== "").length;
-    // すでに超えている分の編集までは止めない。
-    const limit = Math.max(MAX_ACTIVE_HABITS, active((existing.config as AbstainConfig)?.items));
-    if (active(input.items) > limit) return { ok: false, error: TOO_MANY_HABITS };
-  }
 
   await prisma.diaryComponent.update({
     where: { id },
@@ -156,11 +148,9 @@ export async function updateComponent(
   return { ok: true };
 }
 
-const TOO_MANY_HABITS = `同時に取り組める習慣は${MAX_ACTIVE_HABITS}つまでです`;
-
 /**
  * 66 回続いた習慣への答えを残す。
- * - formed: 身についた。毎日の画面から外し、枠を空ける
+ * - formed: 身についた。毎日の画面から外す
  * - notYet: まだ。このまま続ける
  * - again: 身についた習慣に、今日から改めて取り組む（身についた記録は残し、新しい習慣として始める）
  */
@@ -175,9 +165,6 @@ export async function answerHabitCheck(
   const items = ((component?.config ?? {}) as AbstainConfig).items ?? [];
   const item = items.find((it) => it.id === itemId);
   if (!component || !item) return { ok: false, error: "対象が見つかりません" };
-  if (answer === "again" && items.filter(isActive).length >= MAX_ACTIVE_HABITS) {
-    return { ok: false, error: TOO_MANY_HABITS };
-  }
 
   const today = todayKey();
   const { kind, name, cue } = item;

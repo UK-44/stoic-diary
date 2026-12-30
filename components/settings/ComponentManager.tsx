@@ -23,7 +23,7 @@ import {
 } from "@/lib/diary/types";
 import { todayKey } from "@/lib/date";
 import { arrangeComponents, isRetired } from "@/lib/diary/fixed";
-import { HABIT_GOAL, isActive, MAX_ACTIVE_HABITS } from "@/lib/diary/progress";
+import { HABIT_GOAL, isActive } from "@/lib/diary/progress";
 import { MAX_DAYS_WITHOUT_OK } from "@/lib/diary/restart";
 import { RichTextEditor } from "@/components/diary/fields/RichTextEditor";
 
@@ -419,16 +419,13 @@ function AbstainEditor({
                 </button>
               </div>
             ))}
-          {active.length < MAX_ACTIVE_HABITS && (
-            <button type="button" onClick={() => add(kind)} className="btn-quiet self-start">
-              {`＋ ${label}を追加`}
-            </button>
-          )}
+          <button type="button" onClick={() => add(kind)} className="btn-quiet self-start">
+            {`＋ ${label}を追加`}
+          </button>
         </section>
       ))}
       <p className="text-xs leading-relaxed text-zinc-500">
-        同時に取り組めるのは、合わせて{MAX_ACTIVE_HABITS}つまでです。OK の日数を数え、{HABIT_GOAL}
-        日で身についたかを確かめます。2日続けて答えないか、{MAX_DAYS_WITHOUT_OK}日間 OK が無いと、0に戻ります。
+        OK の日数を数え、{HABIT_GOAL}日で身についたかを確かめます。2日続けて答えないか、{MAX_DAYS_WITHOUT_OK}日間 OK が無いと、0に戻ります。
       </p>
     </div>
   );

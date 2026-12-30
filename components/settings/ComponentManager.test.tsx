@@ -109,8 +109,7 @@ describe("ComponentManager（固定の流れ）", () => {
     await userEvent.type(screen.getByPlaceholderText(/10分走る/), "読書");
     await userEvent.click(screen.getByRole("button", { name: "＋ やらないことを追加" }));
     await userEvent.type(screen.getAllByPlaceholderText(/寝室に持ち込まない/)[1], "間食");
-    // 3 つになったら、それ以上は足せない。
-    expect(screen.queryByRole("button", { name: /＋ や/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /＋ や/ })).toHaveLength(2); // 数は制限しない
     await userEvent.click(screen.getAllByRole("button", { name: "このやらないことを削除" })[0]);
     await userEvent.click(screen.getByRole("button", { name: "更新" }));
 
