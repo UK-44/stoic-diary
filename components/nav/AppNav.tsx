@@ -33,7 +33,7 @@ export function AppNav() {
   return (
     <>
       {/* PC: 左サイドメニュー（スクロールしても固定） */}
-      <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:gap-1 md:self-start md:sticky md:top-0 md:h-screen md:overflow-y-auto md:border-r md:border-zinc-800 md:p-4">
+      <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:gap-1 md:self-start md:sticky md:top-0 md:h-screen md:overflow-y-auto md:bg-zinc-900 md:p-4">
         <div className="mb-6 px-3 text-[17px]">stoic diary</div>
         {ITEMS.map((it) => {
           const active = isActive(pathname, it.href);
@@ -44,9 +44,9 @@ export function AppNav() {
               prefetch // 中身まで先読みし、押した瞬間に表示する（保存後は自動で読み直される）
               onClick={(e) => handleNavClick(e, pathname, it.href)}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 border-l px-3 py-2.5 text-sm transition-colors ${active
-                ? "border-zinc-100 text-zinc-50"
-                : "border-transparent text-zinc-500 hover:text-zinc-100"
+              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${active
+                ? "bg-zinc-800 text-zinc-50"
+                : "text-zinc-400 hover:text-zinc-100"
                 }`}
             >
               {it.icon}
@@ -57,7 +57,7 @@ export function AppNav() {
       </aside>
 
       {/* スマホ: 下部タブバー（タップ領域を十分に確保＋ホームインジケータ回避） */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-zinc-800 bg-zinc-950 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-10 flex bg-zinc-900 pb-[env(safe-area-inset-bottom)] md:hidden">
         {ITEMS.map((it) => {
           const active = isActive(pathname, it.href);
           return (
@@ -67,10 +67,10 @@ export function AppNav() {
               prefetch // 中身まで先読みし、押した瞬間に表示する（保存後は自動で読み直される）
               onClick={(e) => handleNavClick(e, pathname, it.href)}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-1.5 py-3 text-[11px] ${active ? "text-zinc-50" : "text-zinc-500"
+              className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] ${active ? "text-zinc-50" : "text-zinc-500"
                 }`}
             >
-              {it.icon}
+              <span className={`rounded-full px-4 py-1 ${active ? "bg-zinc-700" : ""}`}>{it.icon}</span>
               {it.label}
             </Link>
           );

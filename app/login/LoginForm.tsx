@@ -30,7 +30,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="border border-zinc-500 px-4 py-2 text-sm text-zinc-100 hover:border-zinc-100 disabled:opacity-50"
+        className="btn"
       >
         {pending ? "ログイン中…" : "ログイン"}
       </button>
@@ -40,4 +40,4 @@ export function LoginForm() {
 }
 
 const inputCls =
-  "border-b border-zinc-700 bg-transparent py-2 text-sm outline-none focus:border-zinc-500";
+  "field";

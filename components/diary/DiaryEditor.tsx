@@ -75,7 +75,7 @@ export function DiaryEditor({
             setStarted(true);
             editDay(dateKey, {}, { immediate: true });
           }}
-          className="border border-zinc-500 px-6 py-2.5 text-sm text-zinc-100 hover:border-zinc-100"
+          className="btn"
         >
           日記を書く
         </button>
@@ -86,7 +86,7 @@ export function DiaryEditor({
   return (
     <div className="flex flex-col">
       {/* コア: 総合評価（4 段階） */}
-      <section aria-label="総合評価" className="mb-11 flex">
+      <section aria-label="総合評価" className="mb-10 flex gap-1.5">
         {[1, 2, 3, 4].map((n) => (
           <button
             key={n}
@@ -97,10 +97,7 @@ export function DiaryEditor({
               editDay(dateKey, { rating: next });
             }}
             aria-pressed={rating === n}
-            className={`h-13 flex-1 border-t text-[15px] transition-colors ${rating === n
-              ? "border-zinc-100 text-zinc-50"
-              : "border-zinc-800 text-zinc-500 hover:text-zinc-300"
-              }`}
+            className="choice h-13 flex-1"
           >
             {RATING_LABELS[n]}
           </button>
@@ -167,18 +164,18 @@ function Field({
 }) {
   if (componentKey === "motto") {
     return (
-      <section aria-label={label} className="mb-12">
+      <section aria-label={label} className="mb-10 px-4">
         {children}
       </section>
     );
   }
-  // 心技体は、心・技・体それぞれが区切り線を持つ。
-  if (componentKey === "shingitai") return <section aria-label={label}>{children}</section>;
+  // 心技体は、心・技・体それぞれが 1 枚の面になる。
+  if (componentKey === "shingitai") return <section aria-label={label} className="mb-3">{children}</section>;
   if (componentKey === "abstain" || componentKey === "memo") {
     return (
       <section
         aria-label={label}
-        className="flex flex-col gap-4 border-t border-zinc-500 pb-14 pt-6"
+        className="panel mb-3 flex flex-col gap-3 pb-5"
       >
         <h2 className="text-xl leading-7 text-zinc-50">{label}</h2>
         {children}
@@ -186,7 +183,7 @@ function Field({
     );
   }
   return (
-    <section aria-label={label} className="flex flex-col gap-3 border-t border-zinc-800 py-7">
+    <section aria-label={label} className="panel mb-3 flex flex-col gap-3 pb-5">
       <h2 className="text-xs text-zinc-500">{label}</h2>
       {children}
     </section>

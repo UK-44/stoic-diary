@@ -30,9 +30,9 @@ export function NotificationList({ notifications }: { notifications: Notificatio
       )}
 
       {notifications.length > 0 && (
-        <ul className="flex flex-col divide-y divide-zinc-800 border-y border-zinc-800">
+        <ul className="flex flex-col gap-2">
           {notifications.map((n) => (
-            <li key={n.id}>
+            <li key={n.id} className="panel">
               {editing === n.id ? (
                 <Editor
                   initial={n}
@@ -49,13 +49,13 @@ export function NotificationList({ notifications }: { notifications: Notificatio
       )}
 
       {editing === "new" ? (
-        <div className="border-y border-zinc-800">
+        <div className="panel">
           <Editor initial={NEW} onSubmit={createNotification} onClose={() => setEditing(null)} />
         </div>
       ) : (
         <button
           onClick={() => setEditing("new")}
-          className="self-start border border-zinc-500 px-4 py-2 text-sm text-zinc-100 hover:border-zinc-100"
+          className="self-start btn"
         >
           ＋ 通知を追加
         </button>
@@ -79,7 +79,7 @@ function Row({ notification: n, onEdit }: { notification: NotificationRow; onEdi
   }
 
   return (
-    <div className="flex items-center gap-4 py-4">
+    <div className="flex items-center gap-4">
       <button
         onClick={onEdit}
         aria-label={`${n.time} の通知を編集`}
@@ -128,7 +128,7 @@ function Editor({
 
   return (
     <form
-      className="flex flex-col gap-3 py-4"
+      className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         run(() => onSubmit({ message, time, enabled: initial.enabled }));
@@ -141,7 +141,7 @@ function Editor({
           required
           value={time}
           onChange={(e) => setTime(e.target.value)}
-          className="border-b border-zinc-700 bg-transparent py-2 text-base text-zinc-100 [color-scheme:dark] outline-none focus:border-zinc-500"
+          className="field text-base text-zinc-100"
         />
       </label>
       <label className="flex flex-col gap-1.5 text-xs text-zinc-500">
@@ -153,7 +153,7 @@ function Editor({
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="例: 今日の日記を書こう"
-          className="w-full border-b border-zinc-700 bg-transparent py-2 text-sm text-zinc-100 outline-none focus:border-zinc-500"
+          className="w-full field text-zinc-100"
         />
       </label>
       {error && <p className="text-xs text-red-400">{error}</p>}
@@ -161,7 +161,7 @@ function Editor({
         <button
           type="submit"
           disabled={isPending}
-          className="border border-zinc-500 px-4 py-2 text-sm text-zinc-100 hover:border-zinc-100 disabled:opacity-50"
+          className="btn"
         >
           {isPending ? "保存中…" : "保存"}
         </button>

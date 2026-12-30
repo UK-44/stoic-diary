@@ -33,7 +33,7 @@ function FixedMessageEditor({
   editorKey?: string | number;
 }) {
   return (
-    <div className="border-b border-zinc-700 bg-transparent py-2 focus-within:border-zinc-500">
+    <div className="field">
       <RichTextEditor
         key={editorKey}
         value={value}
@@ -90,14 +90,11 @@ function DifficultyPicker({
           key={d}
           type="button"
           onClick={() => onChange(d)}
-          className={`border p-2 text-center text-xs transition-colors ${
-            value === d
-              ? "border-zinc-300 bg-zinc-800"
-              : "border-zinc-800 hover:border-zinc-600"
-          }`}
+          aria-pressed={value === d}
+          className="choice p-2 text-center text-xs"
         >
           <div>{HABIT_DIFFICULTY_LABEL[d]}</div>
-          <div className="mt-0.5 text-zinc-500">{HABIT_TARGET_DAYS[d]}日</div>
+          <div className="mt-0.5 opacity-70">{HABIT_TARGET_DAYS[d]}日</div>
         </button>
       ))}
     </div>
@@ -125,7 +122,7 @@ function HabitsEditor({
   return (
     <div className="flex flex-col gap-3">
       {habits.map((h, i) => (
-        <div key={h.id} className="flex flex-col gap-2 border border-zinc-800 p-3">
+        <div key={h.id} className="flex flex-col gap-2 rounded-lg bg-zinc-800 p-3">
           <div className="flex items-center gap-2">
             <input
               value={h.name}
@@ -248,7 +245,7 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
       {/* 固定の流れ（名前・並び順は変えられない。目指す姿と心技体の詳細は DB で管理する） */}
       <div className="flex flex-col gap-2">
         <h3 className="text-sm">固定の流れ</h3>
-        <ol className="flex flex-col divide-y divide-zinc-800 border-y border-zinc-800">
+        <ol className="flex flex-col gap-2">
           <FixedRow name="目指す姿" />
           <FixedRow name="長期目標">
             <Link href="/settings/account" className="text-xs text-zinc-400 hover:text-zinc-100">
@@ -267,7 +264,7 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
       </div>
 
       {/* 追加 */}
-      <div className="flex flex-col gap-3 py-4">
+      <div className="panel flex flex-col gap-3">
         <h3 className="text-sm">項目を追加</h3>
         <div className="flex flex-col gap-2">
           <div className="grid grid-cols-2 gap-2">
@@ -276,14 +273,11 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
                 key={t.type}
                 type="button"
                 onClick={() => setType(t.type)}
-                className={`border p-2 text-left text-xs transition-colors ${
-                  type === t.type
-                    ? "border-zinc-300 bg-zinc-800"
-                    : "border-zinc-800 hover:border-zinc-600"
-                }`}
+                aria-pressed={type === t.type}
+                className="choice p-3 text-left text-xs"
               >
                 <div>{t.label}</div>
-                <div className="mt-0.5 text-zinc-500">{t.hint}</div>
+                <div className="mt-0.5 opacity-70">{t.hint}</div>
               </button>
             ))}
           </div>
@@ -353,7 +347,7 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
 
 function FixedRow({ name, children }: { name: string; children?: React.ReactNode }) {
   return (
-    <li className="flex items-center justify-between gap-2 py-4 text-sm">
+    <li className="panel flex items-center justify-between gap-2 text-sm">
       <span>{name}</span>
       {children}
     </li>
@@ -387,7 +381,7 @@ function AbstainEditor({
                 type="date"
                 value={it.since}
                 onChange={(e) => update(i, { since: e.target.value })}
-                className="bg-transparent py-2 text-sm text-zinc-300 outline-none"
+                className="field text-zinc-300"
               />
               から
             </label>
@@ -435,7 +429,7 @@ function EditableFixedRow({
   const isAbstain = component.type === "ABSTAIN";
 
   return (
-    <li className="flex flex-col gap-3 py-4 text-sm">
+    <li className="panel flex flex-col gap-3 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span>{component.name}</span>
         <button
@@ -527,7 +521,7 @@ function ComponentItem({
         setArmed(false);
         onDragEnd();
       }}
-      className={`border-t border-zinc-800 py-4 ${
+      className={`panel ${
         isDragging ? "opacity-40" : ""
       }`}
     >
@@ -581,7 +575,7 @@ function ComponentItem({
       </div>
 
       {editing && (
-        <div className="mt-3 flex flex-col gap-2 border-t border-zinc-800 pt-3">
+        <div className="mt-3 flex flex-col gap-2">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="項目名" className={inputCls} />
           {(component.type === "RICH_TEXT" || component.type === "CHECKBOX_LIST") && (
             <input value={placeholder} onChange={(e) => setPlaceholder(e.target.value)} placeholder="プレースホルダ" className={inputCls} />
@@ -626,6 +620,6 @@ function splitGroups(s: string): string[] {
 }
 
 const inputCls =
-  "border-b border-zinc-700 bg-transparent py-2 text-sm outline-none focus:border-zinc-500";
+  "field";
 const btnPrimary =
-  "self-start border border-zinc-500 px-4 py-2 text-sm text-zinc-100 hover:border-zinc-100 disabled:opacity-50";
+  "self-start btn";

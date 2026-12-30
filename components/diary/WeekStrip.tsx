@@ -78,7 +78,7 @@ export function WeekStrip({ selectedKey, todayKey, entryDates, onSelect, onViewC
       </button>
       <div
         key={viewDate}
-        className={`grid flex-1 grid-cols-7 ${
+        className={`grid flex-1 grid-cols-7 gap-1 ${
           dir > 0 ? "slide-in-right" : dir < 0 ? "slide-in-left" : ""
         }`}
       >
@@ -101,15 +101,15 @@ export function WeekStrip({ selectedKey, todayKey, entryDates, onSelect, onViewC
               aria-current={selected ? "date" : undefined}
               data-today={isToday || undefined}
               data-has-entry={hasEntry || undefined}
-              className={`flex h-17 flex-col items-center justify-center gap-1.5 border-t text-center transition-colors ${
+              className={`flex h-17 flex-col items-center justify-center gap-1 rounded-lg text-center transition-colors ${
                 selected
-                  ? "border-zinc-100 text-zinc-50"
-                  : `border-transparent hover:text-zinc-50 ${isToday ? "text-zinc-100" : "text-zinc-400"}`
+                  ? "bg-zinc-100 text-zinc-950"
+                  : `hover:bg-zinc-900 ${isToday ? "bg-zinc-900 text-zinc-50" : "text-zinc-300"}`
               }`}
             >
-              <span className="text-[11px] text-zinc-500">{weekdayJa(key)}</span>
-              <span className="text-[15px]">{dayOfMonth(key)}</span>
-              <span className={`h-0.5 w-3 ${hasEntry ? "bg-zinc-500" : "bg-transparent"}`} />
+              <span className="text-[11px] opacity-70">{weekdayJa(key)}</span>
+              <span className="text-[17px]">{dayOfMonth(key)}</span>
+              <span className={`size-1.5 rounded-full ${hasEntry ? "bg-current opacity-60" : ""}`} />
             </Link>
           );
         })}

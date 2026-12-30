@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
 /*
- * 配色「墨」。わずかに温かみのある黒と生成りの文字だけで組み、面・影・角丸は使わない。
- * 選択中や見出しは、文字の太さや色ではなく、明るさと細い線で示す。
+ * 配色「墨」。わずかに温かみのある黒と生成りだけで組む。線と影は使わず、面の明るさで示す。
+ * - まとまり: 地より一段明るい面（.panel）。面どうしは余白で分ける
+ * - 押せる所・書ける所: 置かれた面よりさらに一段明るい面（.btn-quiet / .choice / .field）
+ * - 選択中・主な操作: 生成りの塗りに墨の文字（.choice の選択中 / .btn）
  */
 @theme {
   --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
@@ -12,11 +14,11 @@
   --color-zinc-200: #dcdad4;
   --color-zinc-300: #c2c0ba;
   --color-zinc-400: #a3a19b;
-  --color-zinc-500: #8a8883;
-  --color-zinc-600: #6e6c67;
+  --color-zinc-500: #98968f;
+  --color-zinc-600: #7d7b75;
   --color-zinc-700: #45443f;
   --color-zinc-800: #2b2a28;
-  --color-zinc-900: #191918;
+  --color-zinc-900: #1c1b1a;
   --color-zinc-950: #0e0e0d;
   --color-red-300: #dba094;
   --color-red-400: #c98476;
@@ -26,6 +28,76 @@ html {
   color-scheme: dark;
 }
 
+@layer components {
+  .panel {
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--color-zinc-900);
+  }
+  a.panel {
+    transition: background-color 0.15s;
+  }
+  a.panel:hover {
+    background: var(--color-zinc-800);
+  }
+
+  .btn,
+  .btn-quiet,
+  .choice {
+    border-radius: 8px;
+    font-size: 14px;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .btn,
+  .btn-quiet {
+    padding: 10px 18px;
+  }
+  .btn {
+    background: var(--color-zinc-100);
+    color: var(--color-zinc-950);
+  }
+  .btn:hover {
+    background: var(--color-zinc-50);
+  }
+  .btn:disabled,
+  .btn-quiet:disabled {
+    opacity: 0.5;
+  }
+
+  /* 半透明の生成りを重ね、どの面の上でも必ず一段明るく見せる。 */
+  .btn-quiet,
+  .choice,
+  .field {
+    background: rgb(240 238 232 / 0.08);
+  }
+  .btn-quiet:hover,
+  .choice:hover,
+  .field:focus,
+  .field:focus-within {
+    background: rgb(240 238 232 / 0.14);
+  }
+  .choice {
+    color: var(--color-zinc-400);
+  }
+  .choice[aria-pressed="true"],
+  .choice[aria-current] {
+    background: var(--color-zinc-100);
+    color: var(--color-zinc-950);
+  }
+  /* 破った・消すなど、良くない側の選択 */
+  .choice-bad[aria-pressed="true"] {
+    background: var(--color-red-400);
+  }
+  .field {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+  }
+}
+
 /* チェック欄 */
 .check {
   appearance: none;
@@ -33,13 +105,13 @@ html {
   width: 20px;
   height: 20px;
   margin: 0;
-  border: 1px solid var(--color-zinc-600);
-  border-radius: 0;
+  border-radius: 5px;
+  background: var(--color-zinc-700);
   cursor: pointer;
 }
 .check:checked {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23dcdad4' stroke-width='1.4'%3E%3Cpath d='M2 6.4 4.8 9 10 3.2'/%3E%3C/svg%3E")
-    center / 12px no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%230e0e0d' stroke-width='1.8'%3E%3Cpath d='M2 6.4 4.8 9 10 3.2'/%3E%3C/svg%3E")
+    center / 13px no-repeat var(--color-zinc-100);
 }
 
 /*
@@ -139,7 +211,7 @@ html {
   max-width: 100%;
   aspect-ratio: 16 / 9;
   height: auto;
-  border: 1px solid var(--color-zinc-800);
+  border-radius: 8px;
 }
 /* 選択中の埋め込みノードを分かりやすく */
 .tiptap div[data-youtube-video].ProseMirror-selectednode iframe {

@@ -62,7 +62,7 @@ export function IdeaForm({ initial }: { initial?: IdeaFormValue }) {
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="見出し"
-        className="w-full border-none bg-transparent text-lg outline-none placeholder:text-zinc-600"
+        className="w-full bg-transparent text-xl outline-none placeholder:text-zinc-600"
       />
 
       <div className="flex flex-wrap items-center gap-4">
@@ -70,7 +70,7 @@ export function IdeaForm({ initial }: { initial?: IdeaFormValue }) {
         <LabelPicker value={label} onChange={setLabel} />
       </div>
 
-      <div className="border-y border-zinc-800 py-4">
+      <div className="panel">
         <RichTextEditor value={initial?.content ?? ""} placeholder="メモ（自由記述）" onChange={setContent} />
       </div>
 
@@ -78,7 +78,7 @@ export function IdeaForm({ initial }: { initial?: IdeaFormValue }) {
         <button
           onClick={handleSave}
           disabled={isPending}
-          className="border border-zinc-500 px-5 py-2 text-sm text-zinc-100 hover:border-zinc-100 disabled:opacity-50"
+          className="btn"
         >
           {isPending ? "保存中…" : editing ? "保存" : "追加"}
         </button>
@@ -86,7 +86,7 @@ export function IdeaForm({ initial }: { initial?: IdeaFormValue }) {
           <button
             onClick={handleDelete}
             disabled={isPending}
-            className="border border-zinc-700 px-4 py-2 text-sm text-red-400 hover:bg-zinc-900"
+            className="btn-quiet text-red-400"
           >
             削除
           </button>
@@ -112,11 +112,7 @@ function LabelPicker({
           type="button"
           onClick={() => onChange(value === l.value ? null : l.value)}
           aria-pressed={value === l.value}
-          className={`border-t px-3 py-2 text-xs transition-colors ${
-            value === l.value
-              ? "border-zinc-100 text-zinc-50"
-              : "border-zinc-800 text-zinc-500 hover:text-zinc-300"
-          }`}
+          className="choice px-3 py-2"
         >
           {l.text}
         </button>

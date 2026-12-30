@@ -18,17 +18,17 @@ export default async function IdeaPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-[17px]">Idea</h1>
+      <h1 className="text-xl">Idea</h1>
 
       {ideas.length === 0 ? (
         <p className="text-sm text-zinc-500">
           まだアイデアがありません。右下の ＋ から追加できます。
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-zinc-800 border-y border-zinc-800">
+        <ul className="flex flex-col gap-2">
           {ideas.map((idea) => (
             <li key={idea.id}>
-              <Link href={`/idea/${idea.id}`} className="flex flex-col gap-1 py-4 hover:text-zinc-50">
+              <Link href={`/idea/${idea.id}`} className="panel flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-3">
                   <span className="truncate">{idea.title}</span>
                   {idea.label && (
@@ -55,7 +55,7 @@ export default async function IdeaPage() {
       <Link
         href="/idea/new"
         aria-label="アイデアを追加"
-        className="fixed bottom-20 right-5 z-20 flex h-14 w-14 items-center justify-center border border-zinc-500 bg-zinc-950 text-2xl text-zinc-100 transition-colors hover:border-zinc-100 md:bottom-8 md:right-8"
+        className="fixed bottom-20 right-5 z-20 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 text-2xl text-zinc-950 transition-colors hover:bg-zinc-50 md:bottom-8 md:right-8"
       >
         +
       </Link>

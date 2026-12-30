@@ -34,7 +34,7 @@ export function AiReflectionButton({
     <button
       type="button"
       onClick={handle}
-      className="flex w-full items-center justify-center border border-zinc-700 px-6 py-3.5 text-sm transition-colors hover:border-zinc-500"
+      className="btn-quiet w-full py-4"
     >
       {result ? RESULT_LABELS[result] : "AI振り返り"}
     </button>

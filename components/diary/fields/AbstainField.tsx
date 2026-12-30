@@ -43,13 +43,13 @@ export function AbstainField({ dateKey, items, value, onChange }: Props) {
   };
 
   return (
-    <ul className="flex flex-col">
+    <ul className="flex flex-col gap-3">
       {active.map((item) => {
         const current = value[item.id];
         return (
           <li key={item.id} aria-label={item.name} className="flex flex-col">
-            <div className="flex items-start gap-4">
-              <div className="min-w-0 flex-1 py-2">
+            <div className="flex items-start gap-1.5">
+              <div className="min-w-0 flex-1">
                 <p className="text-[15px] leading-7 wrap-anywhere">{item.name}</p>
                 <p className="text-xs leading-5 text-zinc-500">
                   {item.since.replaceAll("-", "/")} から
@@ -62,11 +62,7 @@ export function AbstainField({ dateKey, items, value, onChange }: Props) {
                   type="button"
                   aria-pressed={current?.kept === kept}
                   onClick={() => answer(item, kept)}
-                  className={`h-11 shrink-0 border-b px-1 text-sm transition-colors ${
-                    current?.kept === kept
-                      ? "border-zinc-100 text-zinc-50"
-                      : "border-transparent text-zinc-500 hover:text-zinc-300"
-                  }`}
+                  className={`choice h-11 shrink-0 px-2 ${kept ? "" : "choice-bad"}`}
                 >
                   {kept ? "守った" : "破った"}
                 </button>
@@ -77,7 +73,7 @@ export function AbstainField({ dateKey, items, value, onChange }: Props) {
                 value={current.trigger}
                 placeholder="何がきっかけだったか？"
                 onChange={(trigger) => onChange({ ...value, [item.id]: { ...current, trigger } })}
-                className="ml-4"
+                className="field mt-2 py-0"
               />
             )}
           </li>

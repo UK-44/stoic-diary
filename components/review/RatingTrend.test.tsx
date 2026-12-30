@@ -20,12 +20,12 @@ describe("RatingTrend", () => {
     expect(container).toHaveTextContent("2021");
   });
 
-  it("評価が高いほど棒を高くし、未評価は線だけにする", () => {
+  it("評価が高いほど棒を高くし、未評価は最も低くする", () => {
     const { container } = render(
       <RatingTrend cells={[null, 1, 2, 3, 4].map((rating, i) => ({ key: `2026-09-2${i}`, rating }))} />,
     );
 
-    const heights = ["h-px", "h-2", "h-5", "h-8", "h-11"];
+    const heights = ["h-1", "h-2", "h-5", "h-8", "h-11"];
     bars(container).forEach((bar, i) => expect(bar).toHaveClass(heights[i]));
   });
 });

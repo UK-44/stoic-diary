@@ -181,7 +181,7 @@ export default async function ReviewPage({
   return (
     <div className="flex flex-col gap-7">
       <div className="flex items-center justify-between">
-        <h1 className="text-[17px]">Review</h1>
+        <h1 className="text-xl">Review</h1>
         <div className="flex gap-1 text-sm">
           <Tab href="/review?period=week" label="1週間" active={periodType === "WEEK"} />
           <Tab href="/review?period=month" label="1ヶ月" active={periodType === "MONTH"} />
@@ -200,7 +200,7 @@ export default async function ReviewPage({
       </div>
 
       {/* サマリー（評価推移＋指標） */}
-      <section className="flex flex-col gap-5 border-y border-zinc-800 py-6">
+      <section className="panel flex flex-col gap-5">
         <RatingTrend cells={cells} />
         <div className="flex gap-6 text-sm">
           <span className="text-zinc-400">
@@ -233,9 +233,9 @@ export default async function ReviewPage({
           <h2 className="text-xs text-zinc-500">
             習慣状況
           </h2>
-          <ul className="flex flex-col divide-y divide-zinc-800 border-y border-zinc-800">
+          <ul className="flex flex-col gap-2">
             {habitStatuses.map((h) => (
-              <li key={h.id} className="flex flex-col gap-3 py-4">
+              <li key={h.id} className="panel flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-sm">{h.name}</span>
                   <span className="shrink-0 text-right text-xs">
@@ -257,11 +257,11 @@ export default async function ReviewPage({
                     <div key={d.key} className="flex w-5 flex-col items-center gap-1">
                       <span
                         title={d.state === "done" ? "達成" : d.state === "miss" ? "未達成" : "未来"}
-                        className={`h-1.5 w-1.5 ${
+                        className={`size-2.5 rounded-full ${
                           d.state === "done"
                             ? "bg-zinc-100"
                             : d.state === "miss"
-                              ? "border border-zinc-500"
+                              ? "bg-zinc-600"
                               : "bg-zinc-800"
                         }`}
                       />
@@ -283,14 +283,14 @@ export default async function ReviewPage({
         {entries.length === 0 ? (
           <p className="text-sm text-zinc-500">この期間の記入はありません。</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-zinc-800 border-y border-zinc-800">
+          <ul className="flex flex-col gap-2">
             {entries.map((e) => {
               const key = dateToKey(e.date);
               return (
                 <li key={key}>
                   <Link
                     href={`/?d=${key}`}
-                    className="flex items-center justify-between gap-4 py-4 hover:text-zinc-50"
+                    className="panel flex items-center justify-between gap-4"
                   >
                     <span className="text-sm">{key}</span>
                     <span className="flex-1 truncate text-sm text-zinc-400">
@@ -321,9 +321,7 @@ function Tab({ href, label, active }: { href: string; label: string; active: boo
       prefetch
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`border-t px-3 pt-2 ${
-        active ? "border-zinc-100 text-zinc-50" : "border-transparent text-zinc-500 hover:text-zinc-100"
-      }`}
+      className="choice px-4 py-2"
     >
       {label}
     </Link>

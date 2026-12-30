@@ -127,7 +127,7 @@ function Field({
   onChange: (html: string) => void;
 }) {
   return (
-    <div className="border-b border-zinc-800 pb-3 focus-within:border-zinc-500">
+    <div className="panel">
       <RichTextEditor value={value} placeholder={placeholder} onChange={onChange} />
     </div>
   );

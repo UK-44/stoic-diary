@@ -29,7 +29,7 @@ export default function RootLayout({
         <div className="flex min-h-screen">
           <AppNav />
           {/* スマホは下部タブ分の余白を確保 */}
-          <main className="mx-auto w-full max-w-2xl flex-1 px-6 pb-28 pt-10 md:px-8 md:pb-12">
+          <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-28 pt-10 md:px-8 md:pb-12">
             {children}
           </main>
         </div>

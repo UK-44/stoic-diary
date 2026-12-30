@@ -97,7 +97,7 @@ export function PushToggle({ publicKey }: { publicKey: string | null }) {
   const help = publicKey ? HELP[status] : "サーバー側の通知設定がまだ完了していません。";
 
   return (
-    <section className="flex flex-col gap-3 border-y border-zinc-800 py-4">
+    <section className="panel flex flex-col gap-3">
       <div className="flex items-center justify-between gap-4">
         <span className="text-sm">この端末で通知を受け取る</span>
         <Switch
@@ -112,7 +112,7 @@ export function PushToggle({ publicKey }: { publicKey: string | null }) {
         <button
           onClick={() => void sendTest()}
           disabled={busy}
-          className="self-start border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-900 disabled:opacity-50"
+          className="self-start btn-quiet"
         >
           テスト通知を送る
         </button>
@@ -145,13 +145,13 @@ export function Switch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-7 w-12 shrink-0 transition-colors disabled:opacity-40 ${
-        checked ? "bg-zinc-400" : "bg-zinc-700"
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-40 ${
+        checked ? "bg-zinc-100" : "bg-zinc-700"
       }`}
     >
       <span
-        className={`absolute left-1 top-1 h-5 w-5 bg-white transition-transform ${
-          checked ? "translate-x-5" : ""
+        className={`absolute left-1 top-1 h-5 w-5 rounded-full transition-transform ${
+          checked ? "translate-x-5 bg-zinc-950" : "bg-zinc-300"
         }`}
       />
     </button>

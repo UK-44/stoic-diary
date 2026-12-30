@@ -5,9 +5,9 @@ import { logout } from "@/app/login/actions";
 export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-[17px]">Settings</h1>
+      <h1 className="text-xl">Settings</h1>
 
-      <div className="flex flex-col border-t border-zinc-800">
+      <div className="flex flex-col gap-2">
         <MenuLink href="/settings/account" title="アカウント情報" desc="メールアドレス・長期目標" />
         <MenuLink href="/settings/diary" title="日記の構成" desc="座右の銘の編集、項目の追加・並び替え" />
         <MenuLink href="/settings/notifications" title="通知" desc="好きな文言を毎日決まった時刻に届ける" />
@@ -16,7 +16,7 @@ export default function SettingsPage() {
       <form action={logout}>
         <button
           type="submit"
-          className="w-full py-3 text-left text-sm text-red-400 hover:text-red-300"
+          className="w-full px-4 py-3 text-left text-sm text-red-400 hover:text-red-300"
         >
           ログアウト
         </button>
@@ -30,7 +30,7 @@ function MenuLink({ href, title, desc }: { href: string; title: string; desc: st
     <Link
       prefetch
       href={href}
-      className="flex items-center justify-between border-b border-zinc-800 py-4 hover:text-zinc-50"
+      className="panel flex items-center justify-between"
     >
       <div className="flex flex-col">
         <span className="text-sm">{title}</span>

@@ -82,9 +82,9 @@ function ProgressBar({
   return (
     <div className="flex items-center gap-2">
       <span className="w-4 shrink-0 text-right text-[10px] tabular-nums text-zinc-600">0</span>
-      <div className="h-0.5 flex-1 bg-zinc-800">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-700">
         <div
-          className={`h-full transition-all ${achieved ? "bg-zinc-100" : "bg-zinc-500"}`}
+          className={`h-full transition-all ${achieved ? "bg-zinc-100" : "bg-zinc-400"}`}
           style={{ width: `${pct}%` }}
         />
       </div>

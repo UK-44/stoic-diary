@@ -21,7 +21,7 @@ export default async function NotificationSettingsPage() {
         <Link href="/settings" className="text-xs text-zinc-500 hover:text-zinc-300">
           ← Settings
         </Link>
-        <h1 className="text-[17px]">通知</h1>
+        <h1 className="text-xl">通知</h1>
         <p className="text-xs text-zinc-500">
           好きな文言を、毎日決まった時刻（日本時間）に届けます。
         </p>

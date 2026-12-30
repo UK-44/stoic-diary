@@ -76,7 +76,7 @@ export function DiaryHome({ initial, goals }: Props) {
   return (
     <div className="flex flex-col">
       <header className="mb-3 flex flex-col gap-5">
-        <h1 className="text-center text-[17px]">{prettyDate(selected)}</h1>
+        <h1 className="text-center text-xl">{prettyDate(selected)}</h1>
         <WeekStrip
           selectedKey={selected}
           todayKey={meta.today}
@@ -87,7 +87,7 @@ export function DiaryHome({ initial, goals }: Props) {
       </header>
 
       {(goals.aspiration || goals.longTermGoal) && (
-        <div className="flex min-h-28 flex-col justify-center gap-5 border-t border-zinc-800 py-6">
+        <div className="flex min-h-28 flex-col justify-center gap-6 px-4 pb-8 pt-5">
           {goals.aspiration && (
             <section>
               <h2 className="mb-1 text-xs text-zinc-500">目指す姿</h2>
@@ -123,7 +123,7 @@ export function DiaryHome({ initial, goals }: Props) {
             <p className="text-sm text-zinc-500">日記を読み込めませんでした。</p>
             <button
               onClick={() => void loadAround(selected, { force: true })}
-              className="border border-zinc-500 px-6 py-2.5 text-sm text-zinc-100 hover:border-zinc-100"
+              className="btn"
             >
               再読み込み
             </button>

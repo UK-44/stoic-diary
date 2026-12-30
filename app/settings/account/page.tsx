@@ -14,7 +14,7 @@ export default async function AccountSettingsPage() {
         <Link href="/settings" className="text-xs text-zinc-500 hover:text-zinc-300">
           ← Settings
         </Link>
-        <h1 className="text-[17px]">アカウント情報</h1>
+        <h1 className="text-xl">アカウント情報</h1>
       </div>
       <AccountSettings
         email={user.email}

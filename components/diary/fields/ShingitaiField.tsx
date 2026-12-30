@@ -26,14 +26,14 @@ export function ShingitaiField({ details, value, onChange }: Props) {
     onChange({ ...value, [key]: { ...value[key], ...patch } });
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-3">
       {SHINGITAI_PARTS.map(({ key, label, question }) => {
         const detail = details[key] ?? "";
         return (
           <section
             key={key}
             aria-label={label}
-            className="flex flex-col gap-4 border-t border-zinc-500 pb-14 pt-6"
+            className="panel flex flex-col gap-3"
           >
             <div className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3.5">
               <h3 className="text-xl leading-7 text-zinc-50">{label}</h3>
@@ -50,13 +50,15 @@ export function ShingitaiField({ details, value, onChange }: Props) {
                 addOnBlur
                 onChange={(todos) => update(key, { todos })}
               />
-              <div aria-hidden className="mb-3 ml-[2.125rem] mt-1.5 border-t border-zinc-800" />
-              <RichTextEditor
-                value={value[key].reflection}
-                placeholder={question}
-                bullet
-                onChange={(reflection) => update(key, { reflection })}
-              />
+              {/* 振り返りは一段明るい面に置き、「やること」と見分けられるようにする */}
+              <div className="field mt-2">
+                <RichTextEditor
+                  value={value[key].reflection}
+                  placeholder={question}
+                  bullet
+                  onChange={(reflection) => update(key, { reflection })}
+                />
+              </div>
             </div>
           </section>
         );

@@ -47,7 +47,7 @@ function YoutubeNodeView({ node, deleteNode, editor }: NodeViewProps) {
           contentEditable={false}
           onClick={() => deleteNode()}
           aria-label="動画を削除"
-          className="absolute right-2 top-2 z-10 bg-zinc-900/80 px-2 py-0.5 text-xs text-zinc-200 opacity-70 transition-opacity hover:bg-zinc-800 hover:opacity-100"
+          className="absolute right-2 top-2 z-10 bg-zinc-900/80 px-2 py-0.5 text-xs text-zinc-200 opacity-70 transition-opacity hover:bg-zinc-700 hover:opacity-100"
         >
           ✕ 削除
         </button>
@@ -196,7 +196,7 @@ export function TiptapEditor({ value, placeholder, onChange, bullet }: Props) {
     <>
       <BubbleMenu
         editor={editor}
-        className="flex items-center gap-1 border border-zinc-700 bg-zinc-900 p-1.5 shadow-xl"
+        className="flex items-center gap-1 rounded-lg bg-zinc-800 p-1.5"
       >
         <MarkBtn active={editor.isActive("bold")} title="太字 (⌘B)" onClick={() => apply((c) => c.toggleBold())}>
           <span className="font-bold">B</span>
@@ -204,23 +204,23 @@ export function TiptapEditor({ value, placeholder, onChange, bullet }: Props) {
         <MarkBtn active={editor.isActive("underline")} title="下線 (⌘U)" onClick={() => apply((c) => c.toggleUnderline())}>
           <span className="underline">U</span>
         </MarkBtn>
-        <span className="mx-0.5 h-7 w-px bg-zinc-700" />
+        <span className="w-2" />
         {COLORS.map((c) => (
           <button
             key={c}
             type="button"
             title="文字色"
             onClick={() => apply((chain) => chain.setColor(c))}
-            className="flex h-9 w-9 items-center justify-center hover:bg-zinc-800"
+            className="flex h-9 w-9 items-center justify-center hover:bg-zinc-700"
           >
-            <span className="h-5 w-5 rounded-full border border-zinc-600" style={{ backgroundColor: c }} />
+            <span className="h-5 w-5 rounded-full" style={{ backgroundColor: c }} />
           </button>
         ))}
         <button
           type="button"
           title="色をリセット"
           onClick={() => apply((c) => c.unsetColor())}
-          className="flex h-9 w-9 items-center justify-center text-base text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+          className="flex h-9 w-9 items-center justify-center text-base text-zinc-400 hover:bg-zinc-700 hover:text-zinc-100"
         >
           ✕
         </button>
@@ -274,7 +274,7 @@ function MobileListBar({ editor }: { editor: Editor }) {
       // ボタンの隙間も含め、どこを押してもエディタのフォーカスを外さない（外れるとバーが消える）。
       onMouseDown={(e) => e.preventDefault()}
       // 画面幅ではなく操作方法で判定する（iPhone の横向きや iPad でも必要なため）。
-      className="fixed inset-x-0 top-0 z-20 flex gap-2 border-t border-zinc-700 bg-zinc-900 px-3 py-2 pointer-fine:hidden"
+      className="fixed inset-x-0 top-0 z-20 flex gap-2 bg-zinc-800 px-3 py-2 pointer-fine:hidden"
     >
       <ListLevelBtn onClick={() => run(false)}>
         <span aria-hidden>←</span>
@@ -298,7 +298,7 @@ function ListLevelBtn({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 border border-zinc-700 text-sm text-zinc-200 transition-colors active:bg-zinc-800"
+      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-zinc-700 text-sm text-zinc-100 transition-colors active:bg-zinc-600"
     >
       {children}
     </button>
@@ -321,7 +321,7 @@ function MarkBtn({
       type="button"
       title={title}
       onClick={onClick}
-      className={`flex h-9 w-9 items-center justify-center text-base transition-colors ${active ? "bg-zinc-200 text-zinc-900" : "text-zinc-200 hover:bg-zinc-800"
+      className={`flex h-9 w-9 items-center justify-center rounded text-base transition-colors ${active ? "bg-zinc-200 text-zinc-900" : "text-zinc-200 hover:bg-zinc-700"
         }`}
     >
       {children}
