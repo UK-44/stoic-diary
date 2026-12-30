@@ -204,7 +204,7 @@ describe("updateComponent", () => {
       name: "習慣",
       items: [
         { id: "sns", name: " SNS ", since: "2026-12-01" },
-        { id: "run", kind: "do", name: "走る", since: "" },
+        { id: "run", name: "走る", since: "" },
         { id: "x", name: " ", since: "2026-12-01" },
       ],
     });
@@ -215,8 +215,8 @@ describe("updateComponent", () => {
         name: "習慣",
         config: {
           items: [
-            { id: "sns", kind: "dont", name: "SNS", since: "2026-12-01" },
-            { id: "run", kind: "do", name: "走る", since: todayKey() },
+            { id: "sns", name: "SNS", since: "2026-12-01" },
+            { id: "run", name: "走る", since: todayKey() },
           ],
         },
       },

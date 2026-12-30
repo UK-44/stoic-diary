@@ -1,6 +1,6 @@
 import { dateKeyToUtcDate, dayCount, shiftDateKey, todayKey } from "@/lib/date";
 import { findRestarts, restartAsOf } from "./restart";
-import { isAbstainValue, type AbstainItem, type AbstainProgress } from "./types";
+import { isAbstainValue, type AbstainItem, type AbstainProgress, type AbstainValue } from "./types";
 
 // 習慣は、経過日数ではなく繰り返しで身につくという考えで、OK の回数を数える。
 
@@ -29,6 +29,12 @@ export function groupAnswers(
 }
 
 export const isActive = (item: AbstainItem) => item.formedOn === undefined;
+
+/** その日に出す習慣。約束する前と身についた後の日には出さない（その日に答えがあれば残す）。 */
+export const habitsOn = (items: AbstainItem[], value: AbstainValue, dateKey: string) =>
+  items.filter(
+    (it) => value[it.id] || (it.since <= dateKey && !(it.formedOn && it.formedOn <= dateKey)),
+  );
 
 /** アプリで答え始めた日。それより前から続けている分は、守ってきたものとして数える。 */
 export function trackedFrom(item: AbstainItem): string {

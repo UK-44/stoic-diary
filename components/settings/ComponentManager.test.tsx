@@ -98,28 +98,42 @@ describe("ComponentManager（固定の流れ）", () => {
     });
   });
 
-  it("習慣は、やること・やらないことを分けて追加・削除できる", async () => {
+  it("習慣を追加・削除できる", async () => {
     render(<ComponentManager components={withFixed} />);
 
     await userEvent.click(screen.getByRole("button", { name: "習慣を編集" }));
-    // kind の無い登録済みのものは「やらないこと」に出る。
-    expect(within(screen.getByRole("region", { name: "やらないこと" })).getByDisplayValue("SNS")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "＋ やることを追加" }));
-    await userEvent.type(screen.getByPlaceholderText(/朝起きたら/), "寝る前に");
-    await userEvent.type(screen.getByPlaceholderText(/10分走る/), "読書");
-    await userEvent.click(screen.getByRole("button", { name: "＋ やらないことを追加" }));
-    await userEvent.type(screen.getAllByPlaceholderText(/寝室に持ち込まない/)[1], "間食");
-    expect(screen.getAllByRole("button", { name: /＋ や/ })).toHaveLength(2); // 数は制限しない
-    await userEvent.click(screen.getAllByRole("button", { name: "このやらないことを削除" })[0]);
+    expect(screen.getByDisplayValue("SNS")).toBeInTheDocument();
+    const add = screen.getByRole("button", { name: "＋ 習慣を追加" });
+    await userEvent.click(add);
+    await userEvent.type(screen.getAllByPlaceholderText(/朝起きたら/)[1], "寝る前に");
+    await userEvent.type(screen.getAllByPlaceholderText(/10分走る/)[1], "読書");
+    await userEvent.click(add);
+    await userEvent.type(screen.getAllByPlaceholderText(/10分走る/)[2], "間食しない");
+    await userEvent.click(screen.getAllByRole("button", { name: "この習慣を削除" })[0]);
     await userEvent.click(screen.getByRole("button", { name: "更新" }));
 
     expect(actions.updateComponent).toHaveBeenCalledWith("ab", {
       name: "習慣",
       items: [
-        { id: expect.any(String), kind: "do", cue: "寝る前に", name: "読書", since: todayKey(), addedOn: todayKey() },
-        { id: expect.any(String), kind: "dont", name: "間食", since: todayKey(), addedOn: todayKey() },
+        { id: expect.any(String), cue: "寝る前に", name: "読書", since: todayKey(), addedOn: todayKey() },
+        { id: expect.any(String), name: "間食しない", since: todayKey(), addedOn: todayKey() },
       ],
     });
+  });
+
+  it("習慣の順番を入れ替えられる（身についた習慣の位置は変えない）", async () => {
+    const habit = (id: string, o = {}) => ({ id, name: id, since: "2026-12-31", ...o });
+    const items = [habit("走る"), habit("SNS", { formedOn: "2027-03-07" }), habit("読書")];
+    const rows = withFixed.map((c) => (c.key === "abstain" ? { ...c, items } : c));
+    render(<ComponentManager components={rows} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "習慣を編集" }));
+    screen.getAllByRole("button", { name: "この習慣を並べ替え" })[1].focus();
+    await userEvent.keyboard("{ArrowDown}{ArrowUp}"); // 端より先へは動かない
+    await userEvent.click(screen.getByRole("button", { name: "更新" }));
+
+    const saved = actions.updateComponent.mock.calls[0][1].items;
+    expect(saved.map((it: { id: string }) => it.id)).toEqual(["読書", "SNS", "走る"]);
   });
 
   it("並び替えは固定の項目も含めた全件の順で保存する", async () => {

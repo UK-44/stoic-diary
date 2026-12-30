@@ -7,7 +7,6 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { dateKeyToUtcDate, isDateKey, todayKey } from "@/lib/date";
 import { FIXED_KEYS } from "@/lib/diary/fixed";
 import {
-  abstainKind,
   type AbstainConfig,
   type AbstainItem,
   type ComponentType,
@@ -71,7 +70,6 @@ function buildConfig(type: ComponentType, input: ComponentInput): Prisma.InputJs
         items: (input.items ?? [])
           .map((it) => ({
             id: it.id,
-            kind: abstainKind(it),
             name: it.name.trim(),
             cue: it.cue?.trim() || undefined,
             since: isDateKey(it.since) ? it.since : todayKey(),
@@ -167,10 +165,10 @@ export async function answerHabitCheck(
   if (!component || !item) return { ok: false, error: "対象が見つかりません" };
 
   const today = todayKey();
-  const { kind, name, cue } = item;
+  const { name, cue } = item;
   const next: AbstainItem[] =
     answer === "again"
-      ? [...items, { id: crypto.randomUUID(), kind, name, cue, since: today, addedOn: today }]
+      ? [...items, { id: crypto.randomUUID(), name, cue, since: today, addedOn: today }]
       : items.map((it) => {
           if (it.id !== itemId) return it;
           return answer === "formed" ? { ...it, formedOn: today } : { ...it, notYetOn: today };

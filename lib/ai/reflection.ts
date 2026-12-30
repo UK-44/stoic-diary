@@ -1,11 +1,8 @@
 import {
-  ABSTAIN_KINDS,
-  abstainKind,
   isAbstainValue,
   isShingitaiValue,
   SHINGITAI_PARTS,
   valueToPlainText,
-  type AbstainKind,
   type AbstainValue,
   type ComponentValue,
   type ShingitaiValue,
@@ -83,16 +80,13 @@ function shingitaiToText(value: ShingitaiValue): string {
 }
 
 function abstainToText(value: AbstainValue): string {
-  return ABSTAIN_KINDS.flatMap(({ kind, label }) => {
-    const rows = Object.values(value)
-      .filter((a) => abstainKind(a) === kind)
-      .map(({ name, kept, trigger, note }) => {
-        const cause = !kept && trigger.trim() ? `（きっかけ: ${trigger.trim()}）` : "";
-        const memo = note?.trim() ? `（メモ: ${note.trim()}）` : "";
-        return `- [${kept ? "守った" : "破った"}] ${name}${cause}${memo}`;
-      });
-    return rows.length > 0 ? [`＜${label}＞`, ...rows] : [];
-  }).join("\n");
+  return Object.values(value)
+    .map(({ name, kept, trigger, note }) => {
+      const cause = !kept && trigger.trim() ? `（きっかけ: ${trigger.trim()}）` : "";
+      const memo = note?.trim() ? `（メモ: ${note.trim()}）` : "";
+      return `- [${kept ? "守った" : "破った"}] ${name}${cause}${memo}`;
+    })
+    .join("\n");
 }
 
 /**
@@ -203,9 +197,8 @@ export type PeriodHabit = {
   periodCount: number;
 };
 
-/** 習慣の約束（やること・やらないこと）の、この期間の結果。 */
+/** 習慣の、この期間の結果。 */
 export type PeriodPromise = {
-  kind?: AbstainKind;
   name: string;
   count: number; // 始めてからの OK の日数
   days: (boolean | null)[]; // OK / NG / 未回答
@@ -258,10 +251,9 @@ export function buildPeriodPrompt(args: Goals & {
   if (args.promises && args.promises.length > 0) {
     lines.push("", `# 習慣（OK ${HABIT_GOAL}日で身についたかを確かめる）`);
     for (const p of args.promises) {
-      const label = ABSTAIN_KINDS.find((k) => k.kind === abstainKind(p))!.label;
       const times = (v: boolean | null) => p.days.filter((d) => d === v).length;
       lines.push(
-        `- ${label}「${p.name}」: 通算OK ${p.count}日 / この期間 守った${times(true)}日・破った${times(false)}日・未回答${times(null)}日`,
+        `- 「${p.name}」: 通算OK ${p.count}日 / この期間 守った${times(true)}日・破った${times(false)}日・未回答${times(null)}日`,
       );
       if (p.triggers.length > 0) lines.push(`  破ったきっかけ: ${p.triggers.join(" / ")}`);
       if (p.notes.length > 0) lines.push(`  メモ: ${p.notes.join(" / ")}`);

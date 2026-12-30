@@ -2,14 +2,8 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { HABIT_GOAL } from "@/lib/diary/progress";
-import {
-  ABSTAIN_KINDS,
-  abstainKind,
-  type AbstainItem,
-  type AbstainProgress,
-  type AbstainValue,
-} from "@/lib/diary/types";
+import { HABIT_GOAL, habitsOn, isActive } from "@/lib/diary/progress";
+import type { AbstainAnswer, AbstainItem, AbstainProgress, AbstainValue } from "@/lib/diary/types";
 import { HabitCheck } from "./HabitCheck";
 import { WrappingInput } from "./WrappingInput";
 
@@ -23,34 +17,34 @@ type Props = {
 };
 
 /**
- * 習慣。決めた「やること」「やらないこと」を毎日並べ、1 つずつ「OK（守った）/ NG（破った）」で答える。
- * いつからの約束かと、OK の日数・連続日数・66 日までの進捗を添え、約束する前と身についた後の日には出さない（その日に答えがあれば残す）。
+ * 習慣。1 つずつ「OK（守った）/ NG（破った）」で答える。
+ * 残っているものだけが目に入るよう、答えた習慣は 1 行に縮める。行の背景は 66 日までの進捗を表す。
+ * 行を押すと開き、連続日数・開始日・振り返りメモ・答えの変更が出る。
  * 答えていないものは未回答のまま残す（守ったことにしない）。破った日はきっかけを書く。
- * 答えた習慣には、任意で振り返りメモを残せる。
  */
 export function AbstainField({ dateKey, progress, items, value, onChange }: Props) {
   // 答えを取り消して付け直しても、書いた文と、最初に答えた時刻（0 に戻るかの判定に使う）を保つ。
   const removed = useRef<AbstainValue>({});
-  const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
+  const [open, setOpen] = useState<Record<string, boolean>>({});
 
-  if (items.filter((item) => !item.formedOn).length === 0) {
+  if (!items.some(isActive)) {
     return (
-      <Link href="/settings/diary" className="py-2 text-[15px] text-zinc-500 hover:text-zinc-300">
+      <Link
+        href="/settings/diary"
+        className="px-1 py-2 text-[15px] text-zinc-500 hover:text-zinc-300"
+      >
         習慣を決める →
       </Link>
     );
   }
-
-  const active = items.filter(
-    (item) =>
-      value[item.id] || (item.since <= dateKey && !(item.formedOn && item.formedOn <= dateKey)),
-  );
-  if (active.length === 0) {
-    return <p className="py-2 text-[15px] text-zinc-500">この日はまだ約束がありません。</p>;
+  const shown = habitsOn(items, value, dateKey);
+  if (shown.length === 0) {
+    return <p className="px-1 py-2 text-[15px] text-zinc-500">この日はまだ約束がありません。</p>;
   }
 
   const answer = (item: AbstainItem, kept: boolean) => {
     const current = value[item.id];
+    setOpen((prev) => ({ ...prev, [item.id]: false }));
     if (current?.kept === kept) {
       removed.current[item.id] = current;
       const next = { ...value };
@@ -63,7 +57,6 @@ export function AbstainField({ dateKey, progress, items, value, onChange }: Prop
       ...value,
       [item.id]: {
         ...base,
-        kind: abstainKind(item),
         name: item.name,
         kept,
         trigger: base?.trigger ?? "",
@@ -72,104 +65,184 @@ export function AbstainField({ dateKey, progress, items, value, onChange }: Prop
     });
   };
 
-  const writeNote = (id: string, note: string) => {
-    setOpenNotes((prev) => ({ ...prev, [id]: true })); // 空にしても、書いている間は欄を閉じない
-    const next = { ...value[id], note };
-    if (note === "") delete (next as { note?: string }).note; // 保存後の形と揃える
-    onChange({ ...value, [id]: next });
-  };
-
-  const renderList = (list: AbstainItem[]) => (
-    <ul className="flex flex-col gap-6.5">
-      {list.map((item) => {
-        const current = value[item.id];
-        const noteOpen = current && (openNotes[item.id] || !!current.note);
-        const { count, streak, restarted, ask } = progress[item.id] ?? { count: 0, streak: 0 };
-        return (
-          <li key={item.id} aria-label={item.name} className="flex flex-col">
-            <div className="flex items-start gap-1.5">
-              <div className="min-w-0 flex-1">
-                {item.cue && <p className="text-xs leading-5 text-zinc-400">{item.cue}</p>}
-                <p className="text-[15px] leading-7 wrap-anywhere">{item.name}</p>
-              </div>
-              {[true, false].map((kept) => (
-                <button
-                  key={String(kept)}
-                  type="button"
-                  aria-pressed={current?.kept === kept}
-                  onClick={() => answer(item, kept)}
-                  className={`choice h-11 w-13 shrink-0 ${kept ? "" : "choice-bad"}`}
-                >
-                  {kept ? "OK" : "NG"}
-                </button>
-              ))}
-            </div>
-            <p className="mt-1 flex flex-wrap items-baseline gap-x-2.5 text-sm leading-6 tabular-nums text-zinc-300">
-              <span>
-                {count}日目 (連続{streak}日)
-              </span>
-              <span className="flex-1 whitespace-nowrap text-right text-xs text-zinc-500">
-                {item.since.replaceAll("-", "/")} から{restarted && "・やり直し"}
-              </span>
-              {current && !noteOpen && (
-                <button
-                  type="button"
-                  aria-label={`${item.name} のメモを書く`}
-                  onClick={() => setOpenNotes((prev) => ({ ...prev, [item.id]: true }))}
-                  className="-my-2 -mr-2 ml-auto p-2 text-xs text-zinc-300"
-                >
-                  ＋ メモ
-                </button>
-              )}
-            </p>
-            <div
-              role="progressbar"
-              aria-label="66日までの進捗"
-              aria-valuemax={HABIT_GOAL}
-              aria-valuenow={Math.min(count, HABIT_GOAL)}
-              className="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-700"
-            >
-              <div
-                className="h-full rounded-full bg-zinc-100 transition-[width] duration-300"
-                style={{ width: `${Math.min(count / HABIT_GOAL, 1) * 100}%` }}
-              />
-            </div>
-            {current?.kept === false && (
-              <WrappingInput
-                value={current.trigger}
-                placeholder="何がきっかけだったか？"
-                onChange={(trigger) => onChange({ ...value, [item.id]: { ...current, trigger } })}
-                className="field mt-2 py-0"
-              />
-            )}
-            {noteOpen && (
-              <WrappingInput
-                value={current.note ?? ""}
-                placeholder="振り返りメモ"
-                autoFocus={!current.note}
-                onChange={(note) => writeNote(item.id, note)}
-                className="field mt-2 py-0"
-              />
-            )}
-            {ask && <HabitCheck itemId={item.id} count={count} />}
-          </li>
-        );
-      })}
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {shown.map((item) => (
+        <HabitRow
+          key={item.id}
+          item={item}
+          progress={progress[item.id]}
+          current={value[item.id]}
+          open={!!open[item.id]}
+          onToggle={() => setOpen((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
+          onAnswer={(kept) => answer(item, kept)}
+          onWrite={(next) => onChange({ ...value, [item.id]: next })}
+        />
+      ))}
     </ul>
+  );
+}
+
+function HabitRow({
+  item,
+  progress = { count: 0, streak: 0, restarted: false, ask: false },
+  current,
+  open,
+  onToggle,
+  onAnswer,
+  onWrite,
+}: {
+  item: AbstainItem;
+  progress?: AbstainProgress;
+  current?: AbstainAnswer;
+  open: boolean;
+  onToggle: () => void;
+  onAnswer: (kept: boolean) => void;
+  onWrite: (next: AbstainAnswer) => void;
+}) {
+  const { count, streak, restarted, ask } = progress;
+  const cue = item.cue && (
+    <span className="block text-[15px] leading-6 text-amber-200 wrap-anywhere">{item.cue}</span>
+  );
+  const writeNote = (note: string) => {
+    if (!current) return;
+    const next = { ...current, note };
+    if (note === "") delete (next as AbstainAnswer).note; // 保存後の形と揃える
+    onWrite(next);
+  };
+  const buttons = (
+    <div className="flex shrink-0 gap-1.5">
+      {[true, false].map((kept) => (
+        <button
+          key={String(kept)}
+          type="button"
+          aria-pressed={current?.kept === kept}
+          onClick={() => onAnswer(kept)}
+          className={`choice h-11 w-12 ${kept ? "" : "choice-bad"} ${current ? "" : "bg-zinc-700 text-zinc-50"}`}
+        >
+          {kept ? "OK" : "NG"}
+        </button>
+      ))}
+    </div>
   );
 
   return (
-    <div className="flex flex-col gap-8">
-      {ABSTAIN_KINDS.map(({ kind, label }) => {
-        const list = active.filter((item) => abstainKind(item) === kind);
-        if (list.length === 0) return null;
-        return (
-          <section key={kind} aria-label={label} className="flex flex-col gap-2">
-            <h3 className="text-xs text-zinc-400">{label}</h3>
-            {renderList(list)}
-          </section>
-        );
-      })}
-    </div>
+    <li aria-label={item.name} className="relative overflow-hidden rounded-[10px] bg-zinc-900">
+      <div
+        role="progressbar"
+        aria-label="66日までの進捗"
+        aria-valuemax={HABIT_GOAL}
+        aria-valuenow={Math.min(count, HABIT_GOAL)}
+        className="absolute inset-y-0 left-0 bg-zinc-100/10 transition-[width] duration-300"
+        style={{ width: `${Math.min(count / HABIT_GOAL, 1) * 100}%` }}
+      />
+      <div className="relative px-3">
+        <div className={`flex items-center gap-2.5 ${current ? "" : "min-h-16"}`}>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={`${item.name} の詳細`}
+            onClick={onToggle}
+            className={`flex min-w-0 flex-1 items-center gap-2.5 text-left ${
+              current ? "min-h-11 py-2" : "py-2.5"
+            }`}
+          >
+            {current && (
+              <span
+                className={`w-8 shrink-0 rounded-md text-center text-xs leading-[22px] text-zinc-950 ${
+                  current.kept ? "bg-zinc-100" : "bg-red-400"
+                }`}
+              >
+                {current.kept ? "OK" : "NG"}
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              {!current && cue}
+              <span className="block text-[15px] leading-6 wrap-anywhere">{item.name}</span>
+            </span>
+            {current && (
+              <span className="flex shrink-0 items-center gap-2 text-[13px] tabular-nums text-zinc-300">
+                {current.note && !open && <NoteIcon />}
+                {count}日目
+                <Chevron open={open} />
+              </span>
+            )}
+          </button>
+          {!current && buttons}
+        </div>
+
+        {open && (
+          <p className="pb-2.5 text-[13px] leading-5 tabular-nums text-zinc-300">
+            {count}日目 (連続{streak}日)・{item.since.replaceAll("-", "/")} から
+            {restarted && "・やり直し"}
+          </p>
+        )}
+        {current?.kept === false && (
+          <WrappingInput
+            value={current.trigger}
+            placeholder="何がきっかけだったか？"
+            onChange={(trigger) => onWrite({ ...current, trigger })}
+            className="field mb-2.5 py-0"
+          />
+        )}
+        {open && current && (
+          <>
+            <WrappingInput
+              value={current.note ?? ""}
+              placeholder="振り返りメモ"
+              onChange={writeNote}
+              className="field mb-2.5 py-0"
+            />
+            <div className="flex items-center gap-2.5 pb-2.5">
+              <span className="min-w-0 flex-1">{cue}</span>
+              {buttons}
+            </div>
+          </>
+        )}
+        {ask && (
+          <div className="pb-2.5">
+            <HabitCheck itemId={item.id} count={count} />
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function NoteIcon() {
+  return (
+    <svg
+      role="img"
+      aria-label="メモあり"
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+    </svg>
+  );
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      aria-hidden
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`}
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   );
 }

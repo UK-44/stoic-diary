@@ -233,8 +233,8 @@ describe("Review ページ（習慣の全記録）", () => {
         config: {
           items: [
             habit("sns", "SNS を見ない", { cue: "寝る前" }),
-            habit("read", "本を読む", { kind: "do" }),
-            habit("run", "走る", { kind: "do", formedOn: "2026-12-31" }),
+            habit("read", "本を読む"),
+            habit("run", "走る", { formedOn: "2026-12-31" }),
           ],
         },
       },
@@ -250,16 +250,16 @@ describe("Review ページ（習慣の全記録）", () => {
 
     const active = within(section("習慣"));
     expect(active.getByRole("listitem", { name: "SNS を見ない" })).toHaveTextContent("1日目");
-    // Home と同じく、登録順によらず「やること」が先。
+    // Home と同じく、設定した順に並ぶ。
     const names = active.getAllByRole("listitem").map((li) => li.getAttribute("aria-label"));
-    expect(names.filter(Boolean)).toEqual(["本を読む", "SNS を見ない"]);
+    expect(names.filter(Boolean)).toEqual(["SNS を見ない", "本を読む"]);
     expect(active.getByText("メモ 1件")).toBeInTheDocument();
     expect(active.getByText("次は本を開く")).toBeInTheDocument();
     expect(active.queryByText("走る")).not.toBeInTheDocument();
     const formed = within(section("身についた習慣"));
     expect(formed.getByRole("listitem", { name: "走る" })).toHaveTextContent("2026/12/31 に身についた");
     expect(screen.getByTestId("ai-prompt")).toHaveTextContent(
-      "やらないこと「寝る前 → SNS を見ない」: 通算OK 1日 / この期間 守った1日・破った1日・未回答2日 破ったきっかけ: 暇だった メモ: 次は本を開く",
+      "- 「寝る前 → SNS を見ない」: 通算OK 1日 / この期間 守った1日・破った1日・未回答2日 破ったきっかけ: 暇だった メモ: 次は本を開く",
     );
   });
 });

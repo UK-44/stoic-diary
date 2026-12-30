@@ -33,6 +33,8 @@ const renderField = (
 const button = (item: string, name: string) =>
   within(screen.getByRole("listitem", { name: item })).getByRole("button", { name });
 
+const toggle = (item: string) => fireEvent.click(button(item, `${item} の詳細`));
+
 describe("AbstainField", () => {
   it("まだ決めていなければ、設定への入口を出す", () => {
     renderField({}, []);
@@ -40,41 +42,42 @@ describe("AbstainField", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", "/settings/diary");
   });
 
-  it("やること・やらないことに分けて出し、無いほうは見出しも出さない", () => {
-    renderField({}, [...items, { id: "run", kind: "do", name: "走る", since: "2026-12-30" }]);
-
-    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
-      "やること",
-      "やらないこと",
+  it("設定した順に並べ、未回答には「いつ」を、答えたものは答えと日数だけを出す", () => {
+    const run = { id: "run", name: "走る", cue: "朝起きたら", since: "2026-12-30" };
+    renderField({ run: { name: "走る", kept: true, trigger: "" } }, [
+      run,
+      { ...items[0], cue: "寝る前" },
     ]);
-    expect(
-      within(screen.getByRole("region", { name: "やること" })).getAllByRole("listitem"),
-    ).toHaveLength(1);
+
+    const [first, second] = screen.getAllByRole("listitem");
+    expect(first).toHaveTextContent(/^OK走る0日目$/);
+    expect(within(first).queryByRole("button", { name: "OK" })).not.toBeInTheDocument();
+    expect(second).toHaveTextContent(/^寝る前SNS を見ないOKNG$/);
   });
 
-  it("OK の日数と、いつからの約束か、やり直しかを出す", () => {
+  it("行を押すと、連続日数・いつからの約束か・やり直しかを出す", () => {
     renderField({}, items, "2026-12-30", {
       sns: { count: 23, streak: 1, restarted: false, ask: false },
       snack: { count: 1, streak: 1, restarted: true, ask: false },
     });
+    expect(screen.queryByText(/連続/)).not.toBeInTheDocument();
 
-    expect(screen.getByRole("listitem", { name: "SNS を見ない" })).toHaveTextContent(
-      "23日目 (連続1日)2026/12/28 から",
-    );
-    expect(screen.getByRole("listitem", { name: "間食しない" })).toHaveTextContent(
-      "1日目 (連続1日)2026/12/30 から・やり直し",
-    );
+    toggle("SNS を見ない");
+    toggle("間食しない");
+
+    expect(screen.getByText("23日目 (連続1日)・2026/12/28 から")).toBeInTheDocument();
+    expect(screen.getByText("1日目 (連続1日)・2026/12/30 から・やり直し")).toBeInTheDocument();
   });
 
-  it("66 日までの進捗をバーで出す", () => {
+  it("66 日までの進捗を行の背景で出す", () => {
     renderField({}, items, "2026-12-30", {
       sns: { count: 33, streak: 1, restarted: false, ask: false },
       snack: { count: 70, streak: 1, restarted: false, ask: false },
     });
 
     const [sns, snack] = screen.getAllByRole("progressbar");
-    expect(sns.firstElementChild).toHaveStyle({ width: "50%" });
-    expect(snack.firstElementChild).toHaveStyle({ width: "100%" });
+    expect(sns).toHaveStyle({ width: "50%" });
+    expect(snack).toHaveStyle({ width: "100%" });
   });
 
   it("66 日続いた習慣には、身についたかを問う", async () => {
@@ -105,6 +108,7 @@ describe("AbstainField", () => {
         value={{ sns: { name: "SNS を見ない", kept: true, trigger: "", note: "楽だった", at } }}
       />,
     );
+    toggle("SNS を見ない");
     fireEvent.click(button("SNS を見ない", "OK"));
     rerender(<AbstainField {...props} value={{}} />);
     fireEvent.click(button("SNS を見ない", "NG"));
@@ -116,8 +120,6 @@ describe("AbstainField", () => {
 
   it("約束する前の日には出さない", () => {
     renderField({}, items, "2026-12-29");
-
-    expect(screen.queryByRole("region", { name: "やること" })).not.toBeInTheDocument();
 
     expect(screen.getAllByRole("listitem").map((li) => li.getAttribute("aria-label"))).toEqual([
       "SNS を見ない",
@@ -133,7 +135,7 @@ describe("AbstainField", () => {
   it("答えていないものは、守ったことにも破ったことにもしない", () => {
     renderField({});
 
-    for (const b of screen.getAllByRole("button"))
+    for (const b of screen.getAllByRole("button", { name: /^(OK|NG)$/ }))
       expect(b).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
@@ -146,13 +148,14 @@ describe("AbstainField", () => {
 
     expect(onChange).toHaveBeenCalledWith({
       sns: kept,
-      snack: { kind: "dont", name: "間食しない", kept: false, trigger: "", at: expect.any(String) },
+      snack: { name: "間食しない", kept: false, trigger: "", at: expect.any(String) },
     });
   });
 
   it("同じ答えをもう一度押すと未回答に戻す", () => {
     const onChange = renderField({ sns: { name: "SNS を見ない", kept: true, trigger: "" } });
 
+    toggle("SNS を見ない");
     fireEvent.click(button("SNS を見ない", "OK"));
 
     expect(onChange).toHaveBeenCalledWith({});
@@ -163,10 +166,8 @@ describe("AbstainField", () => {
     const onChange = renderField({ sns: kept });
 
     expect(screen.queryByPlaceholderText("振り返りメモ")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "間食しない のメモを書く" }),
-    ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "SNS を見ない のメモを書く" }));
+    toggle("SNS を見ない");
+    toggle("間食しない"); // 未回答のうちはメモを出さない
     fireEvent.change(screen.getByPlaceholderText("振り返りメモ"), {
       target: { value: "楽だった" },
     });
@@ -178,6 +179,8 @@ describe("AbstainField", () => {
     const kept = { name: "SNS を見ない", kept: true, trigger: "" };
     const onChange = renderField({ sns: { ...kept, note: "楽" } });
 
+    expect(screen.getByRole("img", { name: "メモあり" })).toBeInTheDocument();
+    toggle("SNS を見ない");
     fireEvent.change(screen.getByPlaceholderText("振り返りメモ"), { target: { value: "" } });
 
     expect(onChange).toHaveBeenCalledWith({ sns: kept });

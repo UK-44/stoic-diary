@@ -1,5 +1,6 @@
 "use client";
 
+import { habitsOn } from "@/lib/diary/progress";
 import { useState, useSyncExternalStore } from "react";
 import {
   emptyValueFor,
@@ -108,7 +109,12 @@ export function DiaryEditor({
       {form.components
         .filter((c) => !(c.key === "motto" && isRichTextEmpty(c.message ?? "")))
         .map((c) => (
-          <Field key={c.componentId} label={c.name} componentKey={c.key}>
+          <Field
+            key={c.componentId}
+            label={c.name}
+            componentKey={c.key}
+            aside={c.type === "ABSTAIN" && answeredCount(c, values[c.componentId], dateKey)}
+          >
             {renderComponent(c, dateKey, values[c.componentId], (next) =>
               setValue(c.componentId, next),
             )}
@@ -156,10 +162,12 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
 function Field({
   label,
   componentKey,
+  aside,
   children,
 }: {
   label: string;
   componentKey: string;
+  aside?: React.ReactNode;
   children: React.ReactNode;
 }) {
   if (componentKey === "motto") {
@@ -171,7 +179,19 @@ function Field({
   }
   // 以前使っていた心技体（記録のある日にだけ出る）は、心・技・体それぞれが 1 枚の面になる。
   if (componentKey === "shingitai") return <section aria-label={label} className="mb-3">{children}</section>;
-  if (componentKey === "abstain" || componentKey === "memo") {
+  // 習慣は 1 件ずつが面になるので、全体は面で囲まない。
+  if (componentKey === "abstain") {
+    return (
+      <section aria-label={label} className="mb-6 flex flex-col gap-3">
+        <div className="flex items-baseline justify-between px-1">
+          <h2 className="text-xl leading-7 text-zinc-50">{label}</h2>
+          <span className="text-sm tabular-nums text-zinc-400">{aside}</span>
+        </div>
+        {children}
+      </section>
+    );
+  }
+  if (componentKey === "memo") {
     return (
       <section
         aria-label={label}
@@ -188,6 +208,13 @@ function Field({
       {children}
     </section>
   );
+}
+
+/** その日の習慣のうち、答えた数（例: 5 / 8）。 */
+function answeredCount(c: ResolvedComponent, value: ComponentValue, dateKey: string) {
+  const answers = (value as AbstainValue) ?? {};
+  const shown = habitsOn((c.config as AbstainConfig).items ?? [], answers, dateKey);
+  return shown.length > 0 && `${shown.filter((it) => answers[it.id]).length} / ${shown.length}`;
 }
 
 function renderComponent(

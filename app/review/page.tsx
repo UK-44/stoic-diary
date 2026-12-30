@@ -29,7 +29,6 @@ import {
   previewFromValues,
   HABIT_TARGET_DAYS,
   isAbstainValue,
-  sortByKind,
   type AbstainConfig,
   type HabitConfig,
   type HabitValue,
@@ -156,7 +155,7 @@ export default async function ReviewPage({
     });
   });
 
-  // 習慣（やること・やらないこと）の全記録。
+  // 習慣の全記録。
   const answeredDates = new Map(answeredEntries.map((e) => [e.id, dateToKey(e.date)]));
   const answers = groupAnswers(
     values.flatMap((v) => {
@@ -176,7 +175,7 @@ export default async function ReviewPage({
     }
   }
   const items = habitComponents.flatMap((c) => (c.config as AbstainConfig | null)?.items ?? []);
-  const records = sortByKind(items).map((item) => {
+  const records = items.map((item) => {
     const own = answers[item.id] ?? {};
     const { count, streak } = habitProgress(item, own, today, now);
     const ownNotes = (notes[item.id] ?? []).sort((a, b) => (a.date < b.date ? 1 : -1)); // 新しい順
@@ -220,7 +219,6 @@ export default async function ReviewPage({
       periodCount: h.periodCount,
     })),
     promises: active.map(({ item, answers, count, notes }) => ({
-      kind: item.kind,
       name: item.cue ? `${item.cue} → ${item.name}` : item.name,
       count,
       days: days.filter((d) => d >= item.since && d <= today).map((d) => answers[d]?.kept ?? null),

@@ -128,8 +128,8 @@ describe("normalizeValue", () => {
         {},
       ),
     ).toEqual({
-      a: { kind: "dont", name: "SNS", kept: false, trigger: "" },
-      d: { kind: "do", name: "走る", kept: true, trigger: "", note: "軽かった" },
+      a: { name: "SNS", kept: false, trigger: "" },
+      d: { name: "走る", kept: true, trigger: "", note: "軽かった" },
     });
   });
 

@@ -11,12 +11,9 @@ import {
   updateComponent,
 } from "@/lib/settings/actions";
 import {
-  ABSTAIN_KINDS,
-  abstainKind,
   HABIT_DIFFICULTY_LABEL,
   HABIT_TARGET_DAYS,
   type AbstainItem,
-  type AbstainKind,
   type ComponentType,
   type HabitDifficulty,
   type HabitItem,
@@ -26,6 +23,7 @@ import { arrangeComponents, isRetired } from "@/lib/diary/fixed";
 import { HABIT_GOAL, isActive } from "@/lib/diary/progress";
 import { MAX_DAYS_WITHOUT_OK } from "@/lib/diary/restart";
 import { RichTextEditor } from "@/components/diary/fields/RichTextEditor";
+import { SortableList } from "./SortableList";
 
 /** 固定メッセージ用のリッチテキスト入力欄（markdown 装飾・YouTube 埋め込み可）。 */
 function FixedMessageEditor({
@@ -354,12 +352,7 @@ function FixedRow({ name, children }: { name: string; children?: React.ReactNode
   );
 }
 
-const ABSTAIN_EXAMPLE: Record<AbstainKind, { cue: string; name: string }> = {
-  do: { cue: "いつ（例: 朝起きたら）", name: "例: 10分走る" },
-  dont: { cue: "いつ（例: 寝る前にスマホを触りたくなったら）", name: "例: 寝室に持ち込まない" },
-};
-
-/** 習慣（やること・やらないこと）を 1 行ずつ編集する。 */
+/** 習慣を 1 件ずつ編集する。 */
 function AbstainEditor({
   value,
   onChange,
@@ -369,61 +362,69 @@ function AbstainEditor({
 }) {
   const update = (id: string, patch: Partial<AbstainItem>) =>
     onChange(value.map((it) => (it.id === id ? { ...it, ...patch } : it)));
-  const add = (kind: AbstainKind) => {
+  const add = () => {
     const today = todayKey();
-    const item = { id: crypto.randomUUID(), kind, name: "", since: today, addedOn: today };
+    const item = { id: crypto.randomUUID(), name: "", since: today, addedOn: today };
     onChange([...value, item]);
   };
   // 身についた習慣は Review に記録として残し、ここでは扱わない。
   const active = value.filter(isActive);
+  /** 順番を変える（この順で Home と Review に並ぶ）。身についた習慣の位置は変えない。 */
+  const move = (from: number, to: number) => {
+    const list = [...active];
+    list.splice(to, 0, ...list.splice(from, 1));
+    onChange(value.map((it) => (isActive(it) ? list.shift()! : it)));
+  };
 
   return (
-    <div className="flex flex-col gap-6 pb-3">
-      {ABSTAIN_KINDS.map(({ kind, label }) => (
-        <section key={kind} aria-label={label} className="flex flex-col gap-2">
-          <h4 className="text-xs text-zinc-400">{label}</h4>
-          {active
-            .filter((it) => abstainKind(it) === kind)
-            .map((it) => (
-              <div key={it.id} className="flex items-start gap-2 pb-3">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <input
-                    value={it.cue ?? ""}
-                    onChange={(e) => update(it.id, { cue: e.target.value })}
-                    placeholder={ABSTAIN_EXAMPLE[kind].cue}
-                    className={inputCls}
-                  />
-                  <input
-                    value={it.name}
-                    onChange={(e) => update(it.id, { name: e.target.value })}
-                    placeholder={ABSTAIN_EXAMPLE[kind].name}
-                    className={inputCls}
-                  />
-                  <label className="flex items-center gap-2 text-xs text-zinc-500">
-                    <input
-                      type="date"
-                      value={it.since}
-                      onChange={(e) => update(it.id, { since: e.target.value })}
-                      className="field text-zinc-300"
-                    />
-                    から
-                  </label>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onChange(value.filter((v) => v.id !== it.id))}
-                  aria-label={`この${label}を削除`}
-                  className="flex size-11 shrink-0 items-center justify-center text-zinc-600 hover:text-zinc-300"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          <button type="button" onClick={() => add(kind)} className="btn-quiet self-start">
-            {`＋ ${label}を追加`}
-          </button>
-        </section>
-      ))}
+    <div className="flex flex-col gap-4 pb-3">
+      <SortableList
+        items={active}
+        handleLabel="この習慣を並べ替え"
+        onMove={move}
+      >
+        {(it, handle) => (
+          <div className="flex items-start gap-2 pb-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <input
+                value={it.cue ?? ""}
+                onChange={(e) => update(it.id, { cue: e.target.value })}
+                placeholder="いつ（例: 朝起きたら）"
+                className={inputCls}
+              />
+              <input
+                value={it.name}
+                onChange={(e) => update(it.id, { name: e.target.value })}
+                placeholder="例: 10分走る／間食をしない"
+                className={inputCls}
+              />
+              <label className="flex items-center gap-2 text-xs text-zinc-500">
+                <input
+                  type="date"
+                  value={it.since}
+                  onChange={(e) => update(it.id, { since: e.target.value })}
+                  className="field text-zinc-300"
+                />
+                から
+              </label>
+            </div>
+            <div className="flex shrink-0 flex-col">
+              {handle}
+              <button
+                type="button"
+                onClick={() => onChange(value.filter((v) => v.id !== it.id))}
+                aria-label="この習慣を削除"
+                className="flex size-11 items-center justify-center text-zinc-500 hover:text-zinc-100"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+      </SortableList>
+      <button type="button" onClick={add} className="btn-quiet self-start">
+        ＋ 習慣を追加
+      </button>
       <p className="text-xs leading-relaxed text-zinc-500">
         OK の日数を数え、{HABIT_GOAL}日で身についたかを確かめます。2日続けて答えないか、{MAX_DAYS_WITHOUT_OK}日間 OK が無いと、0に戻ります。
       </p>
