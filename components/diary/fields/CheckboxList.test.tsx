@@ -86,6 +86,17 @@ describe("CheckboxList", () => {
     ]);
   });
 
+  it("長い文が折り返せる欄で表示し、改行は空白に直して 1 項目のまま保つ", () => {
+    const onChange = vi.fn();
+    render(<CheckboxList value={items} onChange={onChange} />);
+    const field = screen.getByDisplayValue("買い物");
+
+    expect(field.tagName).toBe("TEXTAREA");
+    fireEvent.change(field, { target: { value: "牛乳\n卵" } });
+
+    expect(onChange).toHaveBeenCalledWith([{ text: "牛乳 卵", checked: false }, items[1]]);
+  });
+
   it("削除ボタンでその項目を取り除く", async () => {
     const onChange = vi.fn();
     render(<CheckboxList value={items} onChange={onChange} />);

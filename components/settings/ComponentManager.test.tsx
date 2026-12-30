@@ -66,7 +66,7 @@ describe("ComponentManager（一覧）", () => {
 describe("ComponentManager（固定の流れ）", () => {
   const withFixed = [
     row({ id: "a", key: "c1", name: "独自A" }),
-    row({ id: "memo", key: "memo", name: "学び" }),
+    row({ id: "memo", key: "memo", name: "旧名" }),
     row({ id: "motto", key: "motto", name: "座右の銘", type: "FIXED_MESSAGE", message: "<p>旧</p>" }),
     row({ id: "s", key: "shingitai", name: "心技体", type: "SHINGITAI" }),
     row({ id: "b", key: "c2", name: "独自B" }),
@@ -77,7 +77,7 @@ describe("ComponentManager（固定の流れ）", () => {
 
     expect(
       within(screen.getByRole("list")).getAllByRole("listitem").map((li) => li.firstChild?.textContent),
-    ).toEqual(["目指す姿", "長期目標", "総合評価", "座右の銘編集", "心技体", "メモ"]);
+    ).toEqual(["目指す姿", "長期目標", "総合評価", "座右の銘編集", "心技体", "学び"]);
     expect(container.querySelectorAll("[draggable]")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "削除" })).toHaveLength(2);
   });

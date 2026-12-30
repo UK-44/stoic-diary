@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { CheckboxListValue } from "@/lib/diary/types";
+import { WrappingInput } from "./WrappingInput";
 
 type Props = {
   value: CheckboxListValue;
@@ -37,18 +38,18 @@ export function CheckboxList({ value, placeholder, addOnBlur, onChange }: Props)
   return (
     <div className="flex flex-col">
       {items.map((it, i) => (
-        <div key={i} className="flex min-h-11 items-center gap-3.5">
+        <div key={i} className="flex items-start gap-3.5">
           <input
             type="checkbox"
             aria-label={it.text}
             checked={it.checked}
             onChange={() => toggle(i)}
-            className="check"
+            className="check mt-3!"
           />
-          <input
+          <WrappingInput
             value={it.text}
-            onChange={(e) => edit(i, e.target.value)}
-            className={`min-w-0 flex-1 bg-transparent text-[15px] outline-none ${it.checked ? "text-zinc-500" : ""}`}
+            onChange={(text) => edit(i, text)}
+            className={`flex-1 ${it.checked ? "text-zinc-500" : ""}`}
           />
           <button
             type="button"
@@ -60,19 +61,13 @@ export function CheckboxList({ value, placeholder, addOnBlur, onChange }: Props)
           </button>
         </div>
       ))}
-      <input
+      <WrappingInput
         value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={setDraft}
         onBlur={addOnBlur ? add : undefined}
-        onKeyDown={(e) => {
-          // IME 変換確定の Enter（composition 中）では追加しない。
-          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            add();
-          }
-        }}
+        onEnter={add}
         placeholder={placeholder ?? "項目を追加"}
-        className="ml-[2.125rem] h-11 min-w-0 bg-transparent text-[15px] outline-none placeholder:text-zinc-600"
+        className="ml-[2.125rem]"
       />
     </div>
   );

@@ -33,10 +33,10 @@ export function ShingitaiField({ details, value, onChange }: Props) {
           <section
             key={key}
             aria-label={label}
-            className="flex flex-col gap-4 border-t border-zinc-800 py-7"
+            className="flex flex-col gap-4 border-t border-zinc-500 pb-14 pt-6"
           >
             <div className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3.5">
-              <h3 className="text-lg leading-7">{label}</h3>
+              <h3 className="text-xl leading-7 text-zinc-50">{label}</h3>
               {!isRichTextEmpty(detail) && (
                 <div className="calm calm-detail">
                   <RichTextEditor value={detail} editable={false} />

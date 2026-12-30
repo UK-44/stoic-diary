@@ -16,7 +16,6 @@ import {
   type ResolvedComponent,
   type ResolvedForm,
 } from "@/lib/diary/types";
-import { FIXED_KEYS } from "@/lib/diary/fixed";
 import { editDay, getServerState, getState, subscribe, type SaveStatus } from "./diary-store";
 import { RichTextEditor } from "./fields/RichTextEditor";
 import { LabeledText } from "./fields/LabeledText";
@@ -105,7 +104,7 @@ export function DiaryEditor({
         ))}
       </section>
 
-      {/* 固定の項目（座右の銘 → 心技体 → メモ）に続けて、自由に追加した項目 */}
+      {/* 固定の項目（座右の銘 → 心技体 → 学び）に続けて、自由に追加した項目 */}
       {form.components
         .filter((c) => !(c.key === "motto" && isRichTextEmpty(c.message ?? "")))
         .map((c) => (
@@ -151,7 +150,7 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
   );
 }
 
-/** 固定の項目は見れば分かるので見出しを出さない。自由に追加した項目だけ名前を出す。 */
+/** 座右の銘は見れば分かるので見出しを出さない。学びは心・技・体と同じ見た目で区切る。 */
 function Field({
   label,
   componentKey,
@@ -170,9 +169,20 @@ function Field({
   }
   // 心技体は、心・技・体それぞれが区切り線を持つ。
   if (componentKey === "shingitai") return <section aria-label={label}>{children}</section>;
+  if (componentKey === "memo") {
+    return (
+      <section
+        aria-label={label}
+        className="flex flex-col gap-4 border-t border-zinc-500 pb-14 pt-6"
+      >
+        <h2 className="text-xl leading-7 text-zinc-50">{label}</h2>
+        {children}
+      </section>
+    );
+  }
   return (
     <section aria-label={label} className="flex flex-col gap-3 border-t border-zinc-800 py-7">
-      {!FIXED_KEYS.includes(componentKey) && <h2 className="text-xs text-zinc-500">{label}</h2>}
+      <h2 className="text-xs text-zinc-500">{label}</h2>
       {children}
     </section>
   );
@@ -190,7 +200,10 @@ function renderComponent(
       return (
         <RichTextEditor
           value={(value as string) ?? ""}
-          placeholder={(c.config as RichTextConfig).placeholder}
+          placeholder={
+            (c.config as RichTextConfig).placeholder ??
+            (c.key === "memo" ? "今日、何を学んだか？" : undefined)
+          }
           bullet={c.key === "memo"}
           onChange={onChange}
         />
