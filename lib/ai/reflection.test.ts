@@ -48,6 +48,17 @@ describe("buildDailyPrompt", () => {
     expect(prompt).not.toContain("＜心＞");
   });
 
+  it("やらないことは、守った/破ったときっかけを書き出す", () => {
+    const value = {
+      a: { name: "SNS", kept: false, trigger: "寝る前に暇だった" },
+      b: { name: "間食", kept: true, trigger: "" },
+    };
+
+    expect(buildDailyPrompt({ ...base, items: [{ name: "やらないこと", value }] })).toContain(
+      "【やらないこと】\n- [破った] SNS（きっかけ: 寝る前に暇だった）\n- [守った] 間食",
+    );
+  });
+
   it("対象日が無ければ長期目標だけを書く", () => {
     const prompt = buildDailyPrompt({ ...base, longTermGoalDate: null });
 

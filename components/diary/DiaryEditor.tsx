@@ -4,6 +4,8 @@ import { useState, useSyncExternalStore } from "react";
 import {
   emptyValueFor,
   normalizeValue,
+  type AbstainConfig,
+  type AbstainValue,
   type RichTextConfig,
   type ComponentValue,
   type LabeledTextConfig,
@@ -23,6 +25,7 @@ import { FixedMessage } from "./fields/FixedMessage";
 import { isRichTextEmpty } from "./fields/StaticRichText";
 import { CheckboxList } from "./fields/CheckboxList";
 import { HabitField } from "./fields/HabitField";
+import { AbstainField } from "./fields/AbstainField";
 import { ShingitaiField } from "./fields/ShingitaiField";
 import { AiReflectionButton } from "@/components/ai/AiReflectionButton";
 import { buildDailyPrompt, type Goals } from "@/lib/ai/reflection";
@@ -104,12 +107,14 @@ export function DiaryEditor({
         ))}
       </section>
 
-      {/* 固定の項目（座右の銘 → 心技体 → 学び）に続けて、自由に追加した項目 */}
+      {/* 固定の項目（座右の銘 → やらないこと → 心技体 → 学び）に続けて、自由に追加した項目 */}
       {form.components
         .filter((c) => !(c.key === "motto" && isRichTextEmpty(c.message ?? "")))
         .map((c) => (
           <Field key={c.componentId} label={c.name} componentKey={c.key}>
-            {renderComponent(c, values[c.componentId], (next) => setValue(c.componentId, next))}
+            {renderComponent(c, dateKey, values[c.componentId], (next) =>
+              setValue(c.componentId, next),
+            )}
           </Field>
         ))}
 
@@ -150,7 +155,7 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
   );
 }
 
-/** 座右の銘は見れば分かるので見出しを出さない。学びは心・技・体と同じ見た目で区切る。 */
+/** 座右の銘は見れば分かるので見出しを出さない。やらないことと学びは心・技・体と同じ見た目で区切る。 */
 function Field({
   label,
   componentKey,
@@ -169,7 +174,7 @@ function Field({
   }
   // 心技体は、心・技・体それぞれが区切り線を持つ。
   if (componentKey === "shingitai") return <section aria-label={label}>{children}</section>;
-  if (componentKey === "memo") {
+  if (componentKey === "abstain" || componentKey === "memo") {
     return (
       <section
         aria-label={label}
@@ -190,6 +195,7 @@ function Field({
 
 function renderComponent(
   c: ResolvedComponent,
+  dateKey: string,
   value: ComponentValue,
   onChange: (next: ComponentValue) => void,
 ) {
@@ -229,6 +235,15 @@ function renderComponent(
         <HabitField
           value={(value as HabitValue) ?? {}}
           habits={c.habit ?? []}
+          onChange={onChange}
+        />
+      );
+    case "ABSTAIN":
+      return (
+        <AbstainField
+          dateKey={dateKey}
+          items={(c.config as AbstainConfig).items ?? []}
+          value={(value as AbstainValue) ?? {}}
           onChange={onChange}
         />
       );

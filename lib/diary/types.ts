@@ -45,6 +45,14 @@ export function mapShingitai<T>(fn: (key: ShingitaiKey) => T): Record<ShingitaiK
   return { mind: fn("mind"), skill: fn("skill"), body: fn("body") };
 }
 
+// --- やらないこと（ABSTAIN） ---
+export type AbstainItem = {
+  id: string; // 日をまたいで紐づけるための安定 ID
+  name: string;
+  since: string; // いつからの約束か（YYYY-MM-DD）
+};
+export type AbstainConfig = { items?: AbstainItem[] };
+
 // --- DiaryEntryValue.value（型ごとの入力値） ---
 export type RichTextValue = string; // HTML
 export type LabeledTextValue = Record<string, string>; // ラベル → HTML
@@ -57,12 +65,15 @@ export type ShingitaiEntry = {
   reflection: RichTextValue; // 振り返り
 };
 export type ShingitaiValue = Record<ShingitaiKey, ShingitaiEntry>;
+/** id → その日の答え。未回答は持たない。後で項目を変えても読めるよう、名前も一緒に残す。 */
+export type AbstainValue = Record<string, { name: string; kept: boolean; trigger: string }>;
 export type ComponentValue =
   | RichTextValue
   | LabeledTextValue
   | CheckboxListValue
   | HabitValue
-  | ShingitaiValue;
+  | ShingitaiValue
+  | AbstainValue;
 
 /** 習慣 1 件の進捗（config の定義＋集計を描画用に解決したもの）。 */
 export type HabitProgress = {
@@ -86,7 +97,8 @@ export type ResolvedComponent = {
     | FixedMessageConfig
     | CheckboxListConfig
     | HabitConfig
-    | ShingitaiConfig;
+    | ShingitaiConfig
+    | AbstainConfig;
   /** FIXED_MESSAGE の表示文面（overrides.message） */
   message: string | null;
   /** 既存エントリの入力値（なければ null） */
@@ -127,7 +139,8 @@ type AnyConfig =
   | FixedMessageConfig
   | CheckboxListConfig
   | HabitConfig
-  | ShingitaiConfig;
+  | ShingitaiConfig
+  | AbstainConfig;
 
 export function emptyValueFor(
   type: ComponentType,
@@ -143,6 +156,7 @@ export function emptyValueFor(
     case "CHECKBOX_LIST":
       return [];
     case "HABIT":
+    case "ABSTAIN":
       return {};
     case "SHINGITAI":
       return mapShingitai(() => ({ todos: [], reflection: "" }));
@@ -189,6 +203,22 @@ export function normalizeValue(
       };
     });
   }
+  if (type === "ABSTAIN") {
+    const obj = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<
+      string,
+      { name?: unknown; kept?: unknown; trigger?: unknown } | null
+    >;
+    const out: AbstainValue = {};
+    for (const [id, a] of Object.entries(obj)) {
+      if (typeof a?.kept !== "boolean") continue;
+      out[id] = {
+        name: typeof a.name === "string" ? a.name : "",
+        kept: a.kept,
+        trigger: typeof a.trigger === "string" ? a.trigger : "",
+      };
+    }
+    return out;
+  }
   if (type === "HABIT") {
     const obj = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<
       string,
@@ -220,6 +250,16 @@ export function isShingitaiValue(value: unknown): value is ShingitaiValue {
     const part = (value as Record<string, unknown>)[key];
     return !!part && typeof part === "object" && !Array.isArray(part);
   });
+}
+
+/** やらないことの値かどうか（1 つも答えていない空の値は false）。 */
+export function isAbstainValue(value: unknown): value is AbstainValue {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const answers = Object.values(value);
+  return (
+    answers.length > 0 &&
+    answers.every((a) => !!a && typeof a === "object" && typeof a.kept === "boolean")
+  );
 }
 
 function arrayToHtml(items: unknown[]): string {
@@ -261,6 +301,13 @@ export function valueToPlainText(value: ComponentValue): string {
       valueToPlainText(value[key].reflection),
     ])
       .filter((t) => t !== "")
+      .join(" ");
+  }
+  if (isAbstainValue(value)) {
+    // 守った日まで並べると検索やプレビューが埋まるため、破ったものだけを出す。
+    return Object.values(value)
+      .filter((a) => !a.kept)
+      .map((a) => `破った: ${a.name} ${a.trigger}`.trim())
       .join(" ");
   }
   // HABIT: habitId → boolean のマップ。一覧プレビュー・検索には載せない。

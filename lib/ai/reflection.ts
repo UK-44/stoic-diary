@@ -1,7 +1,9 @@
 import {
+  isAbstainValue,
   isShingitaiValue,
   SHINGITAI_PARTS,
   valueToPlainText,
+  type AbstainValue,
   type ComponentValue,
   type ShingitaiValue,
 } from "@/lib/diary/types";
@@ -74,6 +76,16 @@ function shingitaiToText(value: ShingitaiValue): string {
     if (text) rows.push(`振り返り: ${text}`);
     return rows.length > 0 ? [`＜${label}＞`, ...rows] : [];
   }).join("\n");
+}
+
+function abstainToText(value: AbstainValue): string {
+  return Object.values(value)
+    .map(({ name, kept, trigger }) =>
+      kept
+        ? `- [守った] ${name}`
+        : `- [破った] ${name}${trigger.trim() ? `（きっかけ: ${trigger.trim()}）` : ""}`,
+    )
+    .join("\n");
 }
 
 /**
@@ -163,7 +175,11 @@ export function buildDailyPrompt(args: Goals & {
     lines.push(`総合評価: ${DAILY_RATING_LABELS[args.rating] ?? args.rating}`);
   }
   for (const it of args.items) {
-    const text = isShingitaiValue(it.value) ? shingitaiToText(it.value) : toText(it.value);
+    const text = isShingitaiValue(it.value)
+      ? shingitaiToText(it.value)
+      : isAbstainValue(it.value)
+        ? abstainToText(it.value)
+        : toText(it.value);
     if (!text) continue;
     lines.push(`【${it.name}】`, text);
   }

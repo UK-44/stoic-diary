@@ -13,10 +13,12 @@ import {
 import {
   HABIT_DIFFICULTY_LABEL,
   HABIT_TARGET_DAYS,
+  type AbstainItem,
   type ComponentType,
   type HabitDifficulty,
   type HabitItem,
 } from "@/lib/diary/types";
+import { todayKey } from "@/lib/date";
 import { arrangeComponents } from "@/lib/diary/fixed";
 import { RichTextEditor } from "@/components/diary/fields/RichTextEditor";
 
@@ -51,6 +53,7 @@ export type ComponentRow = {
   groups: string[];
   message: string;
   habits: HabitItem[];
+  items: AbstainItem[];
 };
 
 // テンプレ（種類）は固定。名前と並び順はユーザーが決める。不要なら削除する。
@@ -67,6 +70,7 @@ const TYPE_LABEL: Record<ComponentType, string> = {
   CHECKBOX_LIST: "チェックリスト",
   HABIT: "習慣",
   SHINGITAI: "心技体",
+  ABSTAIN: "やらないこと",
   FIXED_MESSAGE: "固定メッセージ",
 };
 const DIFFICULTIES: HabitDifficulty[] = ["EASY", "NORMAL", "HARD"];
@@ -253,8 +257,8 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
           </FixedRow>
           <FixedRow name="総合評価" />
           {fixed.map((c) =>
-            c.type === "FIXED_MESSAGE" ? (
-              <MottoRow key={c.id} component={c} onRun={run} disabled={isPending} />
+            c.type === "FIXED_MESSAGE" || c.type === "ABSTAIN" ? (
+              <EditableFixedRow key={c.id} component={c} onRun={run} disabled={isPending} />
             ) : (
               <FixedRow key={c.id} name={c.name} />
             ),
@@ -356,8 +360,65 @@ function FixedRow({ name, children }: { name: string; children?: React.ReactNode
   );
 }
 
-/** 座右の銘。固定の項目だが、言葉だけは編集できる。 */
-function MottoRow({
+/** やらないことを 1 行ずつ編集する。 */
+function AbstainEditor({
+  value,
+  onChange,
+}: {
+  value: AbstainItem[];
+  onChange: (next: AbstainItem[]) => void;
+}) {
+  const update = (i: number, patch: Partial<AbstainItem>) =>
+    onChange(value.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
+
+  return (
+    <div className="flex flex-col gap-2">
+      {value.map((it, i) => (
+        <div key={it.id} className="flex items-start gap-2 pb-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <input
+              value={it.name}
+              onChange={(e) => update(i, { name: e.target.value })}
+              placeholder="例: 寝室にスマホを持ち込まない"
+              className={inputCls}
+            />
+            <label className="flex items-center gap-2 text-xs text-zinc-500">
+              <input
+                type="date"
+                value={it.since}
+                onChange={(e) => update(i, { since: e.target.value })}
+                className="bg-transparent py-2 text-sm text-zinc-300 outline-none"
+              />
+              から
+            </label>
+          </div>
+          <button
+            type="button"
+            onClick={() => onChange(value.filter((_, idx) => idx !== i))}
+            aria-label="このやらないことを削除"
+            className="flex size-11 shrink-0 items-center justify-center text-zinc-600 hover:text-zinc-300"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => onChange([...value, newAbstainItem()])}
+        className="self-start py-2 text-xs text-zinc-400 hover:text-zinc-100"
+      >
+        ＋ やらないことを追加
+      </button>
+    </div>
+  );
+}
+
+function newAbstainItem(): AbstainItem {
+  return { id: crypto.randomUUID(), name: "", since: todayKey() };
+}
+
+/** 固定の項目のうち、中身だけは編集できるもの（座右の銘の言葉・やらないことの一覧）。 */
+function EditableFixedRow({
   component,
   onRun,
   disabled,
@@ -368,6 +429,10 @@ function MottoRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState(component.message);
+  const [items, setItems] = useState(() =>
+    component.items.length > 0 ? component.items : [newAbstainItem()],
+  );
+  const isAbstain = component.type === "ABSTAIN";
 
   return (
     <li className="flex flex-col gap-3 py-4 text-sm">
@@ -383,10 +448,19 @@ function MottoRow({
       </div>
       {editing && (
         <>
-          <FixedMessageEditor value={message} onChange={setMessage} />
+          {isAbstain ? (
+            <AbstainEditor value={items} onChange={setItems} />
+          ) : (
+            <FixedMessageEditor value={message} onChange={setMessage} />
+          )}
           <button
             onClick={() =>
-              onRun(() => updateComponent(component.id, { name: component.name, message }))
+              onRun(() =>
+                updateComponent(component.id, {
+                  name: component.name,
+                  ...(isAbstain ? { items } : { message }),
+                }),
+              )
             }
             disabled={disabled}
             className={btnPrimary}

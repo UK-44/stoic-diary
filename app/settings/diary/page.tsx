@@ -6,6 +6,7 @@ import {
   type ComponentRow,
 } from "@/components/settings/ComponentManager";
 import type {
+  AbstainConfig,
   FixedMessageConfig,
   HabitConfig,
   LabeledTextConfig,
@@ -25,7 +26,8 @@ export default async function DiarySettingsPage() {
     const config = (c.config ?? {}) as RichTextConfig &
       LabeledTextConfig &
       FixedMessageConfig &
-      HabitConfig;
+      HabitConfig &
+      AbstainConfig;
     return {
       id: c.id,
       key: c.key,
@@ -35,6 +37,7 @@ export default async function DiarySettingsPage() {
       groups: config.groups ?? [],
       message: config.message ?? "",
       habits: config.habits ?? [],
+      items: config.items ?? [],
     };
   });
 

@@ -34,6 +34,11 @@ export function shiftDateKey(key: string, days: number): string {
   return dateToKey(d);
 }
 
+/** from を 1 日目としたとき、to が何日目か */
+export function dayCount(from: string, to: string): number {
+  return (dateKeyToUtcDate(to).getTime() - dateKeyToUtcDate(from).getTime()) / 86_400_000 + 1;
+}
+
 /** その日付を含む週（日曜始まり）の 7 日分の key を返す */
 export function weekKeys(key: string): string[] {
   const d = dateKeyToUtcDate(key);

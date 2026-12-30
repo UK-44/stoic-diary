@@ -35,17 +35,18 @@ describe("resolveForm", () => {
     ]);
   });
 
-  it("座右の銘 → 心技体 → 学びを先頭に固定の名前で並べ、残りは元の順で続ける", () => {
+  it("座右の銘 → やらないこと → 心技体 → 学びを先頭に固定の名前で並べ、残りは元の順で続ける", () => {
     const components = resolve([
       component({ componentId: "a", key: "c24", name: "独自A" }),
       component({ componentId: "m", key: "memo", name: "旧名" }),
       component({ componentId: "b", key: "c23", name: "独自B" }),
+      component({ componentId: "d", key: "abstain", name: "やらないこと", type: "ABSTAIN" }),
       component({ componentId: "s", key: "shingitai", name: "心技体", type: "SHINGITAI" }),
       component({ componentId: "t", key: "motto", name: "座右の銘", type: "FIXED_MESSAGE" }),
     ]);
 
-    expect(components.map((c) => c.name)).toEqual(["座右の銘", "心技体", "学び", "独自A", "独自B"]);
-    expect(components.map((c) => c.componentId)).toEqual(["t", "s", "m", "a", "b"]);
+    expect(components.map((c) => c.name)).toEqual(["座右の銘", "やらないこと", "心技体", "学び", "独自A", "独自B"]);
+    expect(components.map((c) => c.componentId)).toEqual(["t", "d", "s", "m", "a", "b"]);
   });
 
   it("固定メッセージは設定の文面を message に入れる（他の種類は null）", () => {

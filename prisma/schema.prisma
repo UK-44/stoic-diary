@@ -18,6 +18,7 @@ enum ComponentType {
   CHECKBOX_LIST // 毎日その場で項目を追加・チェックする ToDo 型リスト
   HABIT // 目標日数まで毎日チェックを積み上げる習慣トラッカー
   SHINGITAI // 心・技・体ごとに 詳細／今日やること／振り返り を持つ、構成固定のフォーマット
+  ABSTAIN // やらないこと。毎日「守った / 破った」と、破ったきっかけを残す
 }
 
 enum PeriodType {

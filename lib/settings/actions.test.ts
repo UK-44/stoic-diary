@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { todayKey } from "@/lib/date";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { prisma, revalidatePath } = vi.hoisted(() => ({
@@ -194,6 +195,32 @@ describe("updateComponent", () => {
     expect(prisma.diaryComponent.update).not.toHaveBeenCalled();
   });
 
+  it("やらないことは、名前が空の行を捨て、開始日が無ければ今日からとして保存する", async () => {
+    prisma.diaryComponent.findFirst.mockResolvedValue({ id: "ab", type: "ABSTAIN" });
+
+    await updateComponent("ab", {
+      name: "やらないこと",
+      items: [
+        { id: "sns", name: " SNS ", since: "2026-12-01" },
+        { id: "snack", name: "間食", since: "" },
+        { id: "x", name: " ", since: "2026-12-01" },
+      ],
+    });
+
+    expect(prisma.diaryComponent.update).toHaveBeenCalledWith({
+      where: { id: "ab" },
+      data: {
+        name: "やらないこと",
+        config: {
+          items: [
+            { id: "sns", name: "SNS", since: "2026-12-01" },
+            { id: "snack", name: "間食", since: todayKey() },
+          ],
+        },
+      },
+    });
+  });
+
   it("既存の種類に合わせて設定を作り直して更新する", async () => {
     prisma.diaryComponent.findFirst.mockResolvedValue({ id: "c1", type: "LABELED_TEXT" });
 
@@ -224,7 +251,7 @@ describe("deleteComponent", () => {
     expect(prisma.diaryComponent.delete).not.toHaveBeenCalled();
   });
 
-  it.each(["motto", "shingitai", "memo"])("固定の項目（%s）は削除しない", async (key) => {
+  it.each(["motto", "abstain", "shingitai", "memo"])("固定の項目（%s）は削除しない", async (key) => {
     prisma.diaryComponent.findFirst.mockResolvedValue({ id: "x", key });
 
     expect(await deleteComponent("x")).toEqual({ ok: false, error: "固定の項目は削除できません" });
@@ -288,7 +315,7 @@ describe("moveComponent", () => {
 
     expect(prisma.diaryComponent.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "user-1", key: { notIn: ["motto", "shingitai", "memo"] } },
+        where: { userId: "user-1", key: { notIn: ["motto", "abstain", "shingitai", "memo"] } },
       }),
     );
   });

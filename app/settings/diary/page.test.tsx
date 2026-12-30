@@ -31,7 +31,7 @@ describe("日記の構成ページ", () => {
       where: { userId: "user-1" },
       orderBy: { order: "asc" },
     });
-    const empty = { placeholder: "", groups: [], message: "", habits: [] };
+    const empty = { placeholder: "", groups: [], message: "", habits: [], items: [] };
     expect(JSON.parse(screen.getByTestId("component-manager").textContent!)).toEqual([
       { id: "a", key: "k-a", name: "今日の目標", type: "RICH_TEXT", ...empty, placeholder: "目標" },
       { id: "b", key: "k-b", name: "Good/Bad", type: "LABELED_TEXT", ...empty, groups: ["Good", "Bad"] },

@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Prisma } from "@/lib/generated/prisma/client";
-import { dateKeyToUtcDate, isDateKey } from "@/lib/date";
+import { dateKeyToUtcDate, isDateKey, todayKey } from "@/lib/date";
 import { FIXED_KEYS } from "@/lib/diary/fixed";
-import type { ComponentType, HabitItem } from "@/lib/diary/types";
+import type { AbstainItem, ComponentType, HabitItem } from "@/lib/diary/types";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -38,6 +38,7 @@ export type ComponentInput = {
   groups?: string[]; // LABELED_TEXT
   message?: string; // FIXED_MESSAGE
   habits?: HabitItem[]; // HABIT（名前空の行は捨て、ID が無ければ採番）
+  items?: AbstainItem[]; // ABSTAIN（名前空の行は捨て、開始日が無ければ今日から）
 };
 
 function buildConfig(type: ComponentType, input: ComponentInput): Prisma.InputJsonValue {
@@ -58,6 +59,16 @@ function buildConfig(type: ComponentType, input: ComponentInput): Prisma.InputJs
             difficulty: h.difficulty,
           }))
           .filter((h) => h.name !== ""),
+      };
+    case "ABSTAIN":
+      return {
+        items: (input.items ?? [])
+          .map((it) => ({
+            id: it.id,
+            name: it.name.trim(),
+            since: isDateKey(it.since) ? it.since : todayKey(),
+          }))
+          .filter((it) => it.name !== ""),
       };
     default:
       return {};

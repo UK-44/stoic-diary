@@ -16,6 +16,7 @@ vi.mock("@/lib/settings/actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/components/diary/fields/RichTextEditor", () => import("@/test/RichTextEditorStub"));
 
+import { todayKey } from "@/lib/date";
 import { ComponentManager, type ComponentRow } from "./ComponentManager";
 
 const row = (overrides: Partial<ComponentRow>): ComponentRow => ({
@@ -27,6 +28,7 @@ const row = (overrides: Partial<ComponentRow>): ComponentRow => ({
   groups: [],
   message: "",
   habits: [],
+  items: [],
   ...overrides,
 });
 
@@ -68,6 +70,7 @@ describe("ComponentManager（固定の流れ）", () => {
     row({ id: "a", key: "c1", name: "独自A" }),
     row({ id: "memo", key: "memo", name: "旧名" }),
     row({ id: "motto", key: "motto", name: "座右の銘", type: "FIXED_MESSAGE", message: "<p>旧</p>" }),
+    row({ id: "ab", key: "abstain", name: "やらないこと", type: "ABSTAIN", items: [{ id: "sns", name: "SNS", since: "2026-12-01" }] }),
     row({ id: "s", key: "shingitai", name: "心技体", type: "SHINGITAI" }),
     row({ id: "b", key: "c2", name: "独自B" }),
   ];
@@ -77,7 +80,7 @@ describe("ComponentManager（固定の流れ）", () => {
 
     expect(
       within(screen.getByRole("list")).getAllByRole("listitem").map((li) => li.firstChild?.textContent),
-    ).toEqual(["目指す姿", "長期目標", "総合評価", "座右の銘編集", "心技体", "学び"]);
+    ).toEqual(["目指す姿", "長期目標", "総合評価", "座右の銘編集", "やらないこと編集", "心技体", "学び"]);
     expect(container.querySelectorAll("[draggable]")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "削除" })).toHaveLength(2);
   });
@@ -95,6 +98,21 @@ describe("ComponentManager（固定の流れ）", () => {
     });
   });
 
+  it("やらないことを追加・削除して保存できる", async () => {
+    render(<ComponentManager components={withFixed} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "やらないことを編集" }));
+    await userEvent.click(screen.getByRole("button", { name: "＋ やらないことを追加" }));
+    await userEvent.type(screen.getAllByPlaceholderText(/寝室にスマホ/)[1], "間食");
+    await userEvent.click(screen.getAllByRole("button", { name: "このやらないことを削除" })[0]);
+    await userEvent.click(screen.getByRole("button", { name: "更新" }));
+
+    expect(actions.updateComponent).toHaveBeenCalledWith("ab", {
+      name: "やらないこと",
+      items: [{ id: expect.any(String), name: "間食", since: todayKey() }],
+    });
+  });
+
   it("並び替えは固定の項目も含めた全件の順で保存する", async () => {
     const { container } = render(<ComponentManager components={withFixed} />);
     const [first, second] = container.querySelectorAll("[draggable]");
@@ -103,7 +121,7 @@ describe("ComponentManager（固定の流れ）", () => {
     fireEvent.dragEnter(second);
     fireEvent.dragEnd(first);
 
-    expect(actions.reorderComponents).toHaveBeenCalledWith(["motto", "s", "memo", "b", "a"]);
+    expect(actions.reorderComponents).toHaveBeenCalledWith(["motto", "ab", "s", "memo", "b", "a"]);
   });
 });
 
