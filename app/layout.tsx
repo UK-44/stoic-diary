@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { DailyMessage } from "@/components/daily/DailyMessage";
 import { AppNav } from "@/components/nav/AppNav";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default function RootLayout({
   return (
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full bg-zinc-950 text-zinc-100">
+        <DailyMessage />
         <div className="flex min-h-screen">
           <AppNav />
           {/* スマホは下部タブ分の余白を確保 */}

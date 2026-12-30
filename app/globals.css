@@ -149,6 +149,45 @@ html {
   display: none;
 }
 
+/* 毎日最初に開いたときの言葉。ぼやけた状態から浮かび上がり、画面ごと消えていつもの画面になる。 */
+.daily-message {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 24px;
+  text-align: center;
+  background: var(--color-zinc-950);
+}
+.daily-message[data-show] {
+  display: flex;
+  animation: dailyMessageLeave 1.4s ease-in-out 3.8s both;
+}
+.daily-message[data-show] > p {
+  animation: dailyMessageAppear 2.2s ease-out 0.2s both;
+}
+.daily-message[data-show] > p + p {
+  animation-delay: 0.9s;
+}
+@keyframes dailyMessageAppear {
+  from { opacity: 0; filter: blur(14px); }
+  to { opacity: 1; filter: blur(0); }
+}
+@keyframes dailyMessageLeave {
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .daily-message[data-show] > p { animation-name: dailyMessageFade; }
+}
+@keyframes dailyMessageFade {
+  from { opacity: 0; }
+}
+
 /* 日記の日付切替スライド（新しい日付＝右から / 古い日付＝左から） */
 @keyframes diarySlideInRight {
   from { opacity: 0; transform: translateX(28px); }
