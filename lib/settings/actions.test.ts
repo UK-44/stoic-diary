@@ -195,14 +195,14 @@ describe("updateComponent", () => {
     expect(prisma.diaryComponent.update).not.toHaveBeenCalled();
   });
 
-  it("やらないことは、名前が空の行を捨て、開始日が無ければ今日からとして保存する", async () => {
+  it("習慣の約束は、名前が空の行を捨て、開始日が無ければ今日からとして保存する", async () => {
     prisma.diaryComponent.findFirst.mockResolvedValue({ id: "ab", type: "ABSTAIN" });
 
     await updateComponent("ab", {
-      name: "やらないこと",
+      name: "習慣",
       items: [
         { id: "sns", name: " SNS ", since: "2026-12-01" },
-        { id: "snack", name: "間食", since: "" },
+        { id: "run", kind: "do", name: "走る", since: "" },
         { id: "x", name: " ", since: "2026-12-01" },
       ],
     });
@@ -210,11 +210,11 @@ describe("updateComponent", () => {
     expect(prisma.diaryComponent.update).toHaveBeenCalledWith({
       where: { id: "ab" },
       data: {
-        name: "やらないこと",
+        name: "習慣",
         config: {
           items: [
-            { id: "sns", name: "SNS", since: "2026-12-01" },
-            { id: "snack", name: "間食", since: todayKey() },
+            { id: "sns", kind: "dont", name: "SNS", since: "2026-12-01" },
+            { id: "run", kind: "do", name: "走る", since: todayKey() },
           ],
         },
       },

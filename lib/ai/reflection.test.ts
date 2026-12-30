@@ -48,14 +48,14 @@ describe("buildDailyPrompt", () => {
     expect(prompt).not.toContain("＜心＞");
   });
 
-  it("やらないことは、守った/破ったときっかけを書き出す", () => {
+  it("習慣は、やること・やらないことごとに、守った/破ったときっかけを書き出す", () => {
     const value = {
       a: { name: "SNS", kept: false, trigger: "寝る前に暇だった" },
-      b: { name: "間食", kept: true, trigger: "" },
+      b: { kind: "do" as const, name: "走る", kept: true, trigger: "" },
     };
 
-    expect(buildDailyPrompt({ ...base, items: [{ name: "やらないこと", value }] })).toContain(
-      "【やらないこと】\n- [破った] SNS（きっかけ: 寝る前に暇だった）\n- [守った] 間食",
+    expect(buildDailyPrompt({ ...base, items: [{ name: "習慣", value }] })).toContain(
+      "【習慣】\n＜やること＞\n- [守った] 走る\n＜やらないこと＞\n- [破った] SNS（きっかけ: 寝る前に暇だった）",
     );
   });
 

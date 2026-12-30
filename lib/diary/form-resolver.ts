@@ -1,4 +1,4 @@
-import { arrangeComponents } from "./fixed";
+import { arrangeComponents, isRetired } from "./fixed";
 import {
   HABIT_TARGET_DAYS,
   type DayData,
@@ -21,7 +21,10 @@ export function resolveForm(
   const values = days[dateKey]?.values ?? {};
   const { fixed, custom } = arrangeComponents(data.components);
   return {
-    components: [...fixed, ...custom].map((c) => ({
+    components: [
+      ...fixed.filter((c) => !isRetired(c.key) || values[c.componentId] != null),
+      ...custom,
+    ].map((c) => ({
       ...c,
       message:
         c.type === "FIXED_MESSAGE" ? ((c.config as FixedMessageConfig).message ?? "") : null,

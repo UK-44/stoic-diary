@@ -9,7 +9,7 @@ export default function SettingsPage() {
 
       <div className="flex flex-col gap-2">
         <MenuLink href="/settings/account" title="アカウント情報" desc="メールアドレス・長期目標" />
-        <MenuLink href="/settings/diary" title="日記の構成" desc="座右の銘の編集、項目の追加・並び替え" />
+        <MenuLink href="/settings/diary" title="日記の構成" desc="座右の銘・習慣の編集、項目の追加・並び替え" />
         <MenuLink href="/settings/notifications" title="通知" desc="好きな文言を毎日決まった時刻に届ける" />
       </div>
 

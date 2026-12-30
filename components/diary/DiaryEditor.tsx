@@ -104,7 +104,7 @@ export function DiaryEditor({
         ))}
       </section>
 
-      {/* 固定の項目（座右の銘 → やらないこと → 心技体 → 学び）に続けて、自由に追加した項目 */}
+      {/* 固定の項目（座右の銘 → 習慣 → メモ）に続けて、自由に追加した項目 */}
       {form.components
         .filter((c) => !(c.key === "motto" && isRichTextEmpty(c.message ?? "")))
         .map((c) => (
@@ -152,7 +152,7 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
   );
 }
 
-/** 座右の銘は見れば分かるので見出しを出さない。やらないことと学びは心・技・体と同じ見た目で区切る。 */
+/** 座右の銘は見れば分かるので見出しを出さない。習慣とメモは大きめの見出しで示す。 */
 function Field({
   label,
   componentKey,
@@ -169,7 +169,7 @@ function Field({
       </section>
     );
   }
-  // 心技体は、心・技・体それぞれが 1 枚の面になる。
+  // 以前使っていた心技体（記録のある日にだけ出る）は、心・技・体それぞれが 1 枚の面になる。
   if (componentKey === "shingitai") return <section aria-label={label} className="mb-3">{children}</section>;
   if (componentKey === "abstain" || componentKey === "memo") {
     return (
@@ -205,7 +205,7 @@ function renderComponent(
           value={(value as string) ?? ""}
           placeholder={
             (c.config as RichTextConfig).placeholder ??
-            (c.key === "memo" ? "今日、何を学んだか？" : undefined)
+            (c.key === "memo" ? "今日を振り返る" : undefined)
           }
           bullet={c.key === "memo"}
           onChange={onChange}

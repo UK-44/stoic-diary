@@ -18,7 +18,8 @@ type Props = {
 };
 
 /**
- * 心技体。心・技・体ごとに「詳細 → 今日やること → 振り返り」を 1 枚にまとめる。
+ * 心技体。心・技・体ごとに「詳細 → 振り返り」を 1 枚にまとめる。
+ * 使うのをやめた項目で、記録のある日にだけ出る。毎日やることは「習慣」、振り返りは「メモ」で扱う。
  * 構成と問いは固定。詳細の文面は DB（config.details）で管理し、画面からは変えない。
  */
 export function ShingitaiField({ details, value, onChange }: Props) {
@@ -44,14 +45,16 @@ export function ShingitaiField({ details, value, onChange }: Props) {
               )}
             </div>
             <div className="flex flex-col">
-              <CheckboxList
-                value={value[key].todos}
-                placeholder="やることを追加"
-                addOnBlur
-                onChange={(todos) => update(key, { todos })}
-              />
-              {/* 振り返りは一段明るい面に置き、「やること」と見分けられるようにする */}
-              <div className="field mt-2">
+              {value[key].todos.length > 0 && (
+                <div className="mb-2">
+                  <CheckboxList
+                    value={value[key].todos}
+                    hideAdd
+                    onChange={(todos) => update(key, { todos })}
+                  />
+                </div>
+              )}
+              <div className="field">
                 <RichTextEditor
                   value={value[key].reflection}
                   placeholder={question}

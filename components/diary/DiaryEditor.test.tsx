@@ -108,7 +108,7 @@ describe("DiaryEditor（記入済みの日）", () => {
     expect(sections).toEqual(["総合評価", "今日の目標", "マイメッセージ", "やること", "メモ"]);
   });
 
-  it("座右の銘には見出しを出さず、学びと自由に追加した項目には出す", () => {
+  it("座右の銘には見出しを出さず、メモと自由に追加した項目には出す", () => {
     renderEditor({
       form: {
         ...form,
@@ -120,15 +120,15 @@ describe("DiaryEditor（記入済みの日）", () => {
             type: "FIXED_MESSAGE",
             message: "<p>Keep simple.</p>",
           }),
-          component({ componentId: "memo", key: "memo", name: "学び", type: "RICH_TEXT" }),
+          component({ componentId: "memo", key: "memo", name: "メモ", type: "RICH_TEXT" }),
           component({ componentId: "c1", key: "c1", name: "独自の項目", type: "RICH_TEXT" }),
         ],
       },
     });
 
-    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["学び", "独自の項目"]);
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["メモ", "独自の項目"]);
     expect(screen.getByRole("region", { name: "座右の銘" })).toBeInTheDocument();
-    expect(screen.getByLabelText("今日、何を学んだか？")).toBeInTheDocument();
+    expect(screen.getByLabelText("今日を振り返る")).toBeInTheDocument();
   });
 
   it("既存の値と、旧形式を変換した値を入力欄に表示する", () => {

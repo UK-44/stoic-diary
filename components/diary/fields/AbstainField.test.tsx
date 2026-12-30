@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AbstainField } from "./AbstainField";
-import type { AbstainValue } from "@/lib/diary/types";
+import type { AbstainItem, AbstainValue } from "@/lib/diary/types";
 
 const items = [
   { id: "sns", name: "SNS を見ない", since: "2026-12-28" },
   { id: "snack", name: "間食しない", since: "2026-12-30" },
 ];
-const renderField = (value: AbstainValue, list = items, dateKey = "2026-12-30") => {
+const renderField = (value: AbstainValue, list: AbstainItem[] = items, dateKey = "2026-12-30") => {
   const onChange = vi.fn();
   render(<AbstainField dateKey={dateKey} items={list} value={value} onChange={onChange} />);
   return onChange;
@@ -22,6 +22,15 @@ describe("AbstainField", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", "/settings/diary");
   });
 
+  it("やること・やらないことに分けて出し、無いほうは見出しも出さない", () => {
+    renderField({}, [...items, { id: "run", kind: "do", name: "走る", since: "2026-12-30" }]);
+
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["やること", "やらないこと"]);
+    expect(
+      within(screen.getByRole("region", { name: "やること" })).getAllByRole("listitem"),
+    ).toHaveLength(1);
+  });
+
   it("いつからの約束で、その日が何日目かを出す", () => {
     renderField({});
 
@@ -31,6 +40,8 @@ describe("AbstainField", () => {
 
   it("約束する前の日には出さない", () => {
     renderField({}, items, "2026-12-29");
+
+    expect(screen.queryByRole("region", { name: "やること" })).not.toBeInTheDocument();
 
     expect(screen.getAllByRole("listitem").map((li) => li.getAttribute("aria-label"))).toEqual([
       "SNS を見ない",
@@ -54,18 +65,18 @@ describe("AbstainField", () => {
     const kept = { name: "SNS を見ない", kept: true, trigger: "" };
     const onChange = renderField({ sns: kept });
 
-    fireEvent.click(button("間食しない", "破った"));
+    fireEvent.click(button("間食しない", "NG"));
 
     expect(onChange).toHaveBeenCalledWith({
       sns: kept,
-      snack: { name: "間食しない", kept: false, trigger: "" },
+      snack: { kind: "dont", name: "間食しない", kept: false, trigger: "" },
     });
   });
 
   it("同じ答えをもう一度押すと未回答に戻す", () => {
     const onChange = renderField({ sns: { name: "SNS を見ない", kept: true, trigger: "" } });
 
-    fireEvent.click(button("SNS を見ない", "守った"));
+    fireEvent.click(button("SNS を見ない", "OK"));
 
     expect(onChange).toHaveBeenCalledWith({});
   });

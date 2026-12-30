@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { dayCount } from "@/lib/date";
-import type { AbstainItem, AbstainValue } from "@/lib/diary/types";
+import {
+  ABSTAIN_KINDS,
+  abstainKind,
+  type AbstainItem,
+  type AbstainValue,
+} from "@/lib/diary/types";
 import { WrappingInput } from "./WrappingInput";
 
 type Props = {
@@ -13,7 +18,7 @@ type Props = {
 };
 
 /**
- * やらないこと。決めたものを毎日並べ、1 つずつ「守った / 破った」で答える。
+ * 習慣。決めた「やること」「やらないこと」を毎日並べ、1 つずつ「OK（守った）/ NG（破った）」で答える。
  * いつからの約束かを添え、約束する前の日には出さない（その日に答えがあれば残す）。
  * 答えていないものは未回答のまま残す（守ったことにしない）。破った日はきっかけを書く。
  */
@@ -21,7 +26,7 @@ export function AbstainField({ dateKey, items, value, onChange }: Props) {
   if (items.length === 0) {
     return (
       <Link href="/settings/diary" className="py-2 text-[15px] text-zinc-500 hover:text-zinc-300">
-        やらないことを決める →
+        習慣を決める →
       </Link>
     );
   }
@@ -39,12 +44,20 @@ export function AbstainField({ dateKey, items, value, onChange }: Props) {
       onChange(next);
       return;
     }
-    onChange({ ...value, [item.id]: { name: item.name, kept, trigger: current?.trigger ?? "" } });
+    onChange({
+      ...value,
+      [item.id]: {
+        kind: abstainKind(item),
+        name: item.name,
+        kept,
+        trigger: current?.trigger ?? "",
+      },
+    });
   };
 
-  return (
+  const renderList = (list: AbstainItem[]) => (
     <ul className="flex flex-col gap-3">
-      {active.map((item) => {
+      {list.map((item) => {
         const current = value[item.id];
         return (
           <li key={item.id} aria-label={item.name} className="flex flex-col">
@@ -62,9 +75,9 @@ export function AbstainField({ dateKey, items, value, onChange }: Props) {
                   type="button"
                   aria-pressed={current?.kept === kept}
                   onClick={() => answer(item, kept)}
-                  className={`choice h-11 shrink-0 px-2 ${kept ? "" : "choice-bad"}`}
+                  className={`choice h-11 w-13 shrink-0 ${kept ? "" : "choice-bad"}`}
                 >
-                  {kept ? "守った" : "破った"}
+                  {kept ? "OK" : "NG"}
                 </button>
               ))}
             </div>
@@ -80,5 +93,20 @@ export function AbstainField({ dateKey, items, value, onChange }: Props) {
         );
       })}
     </ul>
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      {ABSTAIN_KINDS.map(({ kind, label }) => {
+        const list = active.filter((item) => abstainKind(item) === kind);
+        if (list.length === 0) return null;
+        return (
+          <section key={kind} aria-label={label} className="flex flex-col gap-2">
+            <h3 className="text-xs text-zinc-400">{label}</h3>
+            {renderList(list)}
+          </section>
+        );
+      })}
+    </div>
   );
 }

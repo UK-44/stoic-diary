@@ -45,9 +45,19 @@ export function mapShingitai<T>(fn: (key: ShingitaiKey) => T): Record<ShingitaiK
   return { mind: fn("mind"), skill: fn("skill"), body: fn("body") };
 }
 
-// --- やらないこと（ABSTAIN） ---
+// --- 習慣の約束（ABSTAIN） ---
+// 毎日守る「やること」「やらないこと」。画面では「習慣」と呼ぶ（目標日数つきの HABIT とは別）。
+// 最初は「やらないこと」だけだったため、種類の名前は ABSTAIN のままにしている。
+export type AbstainKind = "do" | "dont";
+export const ABSTAIN_KINDS: { kind: AbstainKind; label: string }[] = [
+  { kind: "do", label: "やること" },
+  { kind: "dont", label: "やらないこと" },
+];
+/** kind が無いものは、「やること」に対応する前に登録した「やらないこと」。 */
+export const abstainKind = (it: { kind?: AbstainKind }): AbstainKind => it.kind ?? "dont";
 export type AbstainItem = {
   id: string; // 日をまたいで紐づけるための安定 ID
+  kind?: AbstainKind;
   name: string;
   since: string; // いつからの約束か（YYYY-MM-DD）
 };
@@ -66,7 +76,10 @@ export type ShingitaiEntry = {
 };
 export type ShingitaiValue = Record<ShingitaiKey, ShingitaiEntry>;
 /** id → その日の答え。未回答は持たない。後で項目を変えても読めるよう、名前も一緒に残す。 */
-export type AbstainValue = Record<string, { name: string; kept: boolean; trigger: string }>;
+export type AbstainValue = Record<
+  string,
+  { kind?: AbstainKind; name: string; kept: boolean; trigger: string }
+>;
 export type ComponentValue =
   | RichTextValue
   | LabeledTextValue
@@ -206,12 +219,13 @@ export function normalizeValue(
   if (type === "ABSTAIN") {
     const obj = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<
       string,
-      { name?: unknown; kept?: unknown; trigger?: unknown } | null
+      { kind?: unknown; name?: unknown; kept?: unknown; trigger?: unknown } | null
     >;
     const out: AbstainValue = {};
     for (const [id, a] of Object.entries(obj)) {
       if (typeof a?.kept !== "boolean") continue;
       out[id] = {
+        kind: a.kind === "do" ? "do" : "dont",
         name: typeof a.name === "string" ? a.name : "",
         kept: a.kept,
         trigger: typeof a.trigger === "string" ? a.trigger : "",
@@ -252,7 +266,7 @@ export function isShingitaiValue(value: unknown): value is ShingitaiValue {
   });
 }
 
-/** やらないことの値かどうか（1 つも答えていない空の値は false）。 */
+/** 習慣の約束の値かどうか（1 つも答えていない空の値は false）。 */
 export function isAbstainValue(value: unknown): value is AbstainValue {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const answers = Object.values(value);
@@ -307,7 +321,7 @@ export function valueToPlainText(value: ComponentValue): string {
     // 守った日まで並べると検索やプレビューが埋まるため、破ったものだけを出す。
     return Object.values(value)
       .filter((a) => !a.kept)
-      .map((a) => `破った: ${a.name} ${a.trigger}`.trim())
+      .map((a) => `NG: ${a.name} ${a.trigger}`.trim())
       .join(" ");
   }
   // HABIT: habitId → boolean のマップ。一覧プレビュー・検索には載せない。

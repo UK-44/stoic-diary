@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 
 vi.mock("@/components/diary/fields/RichTextEditor", () => import("@/test/RichTextEditorStub"));
 
@@ -20,7 +19,7 @@ const renderField = () => {
 const part = (name: string) => within(screen.getByRole("region", { name }));
 
 describe("ShingitaiField", () => {
-  it("心・技・体の順に、今日やることと振り返りの問いを出す", () => {
+  it("心・技・体の順に振り返りの問いを出し、以前書いた「やること」はある所にだけ出す", () => {
     renderField();
 
     expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual([
@@ -32,6 +31,8 @@ describe("ShingitaiField", () => {
     expect(part("技").getByLabelText("自分との約束を守れたか？")).toHaveValue("<p>守れた</p>");
     expect(part("体").getByLabelText("もう一歩、踏ん張れたか？")).toBeInTheDocument();
     expect(part("技").getByDisplayValue("設計を終える")).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    expect(screen.queryByPlaceholderText(/追加/)).not.toBeInTheDocument();
   });
 
   it("詳細は設定されているものだけ、読み取り専用で出す", () => {
@@ -56,19 +57,6 @@ describe("ShingitaiField", () => {
     expect(onChange).toHaveBeenLastCalledWith({
       ...value,
       body: { todos: [], reflection: "<p>踏ん張れた</p>" },
-    });
-  });
-
-  it("やることは、Enter を押さずに欄を離れても追加される", async () => {
-    const onChange = renderField();
-
-    await userEvent.type(part("体").getByPlaceholderText("やることを追加"), "走る");
-    await userEvent.tab();
-
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith({
-      ...value,
-      body: { todos: [{ text: "走る", checked: false }], reflection: "" },
     });
   });
 });

@@ -122,8 +122,15 @@ describe("normalizeValue", () => {
   it("ABSTAIN は答えのあるものだけを残す", () => {
     expect(emptyValueFor("ABSTAIN", {})).toEqual({});
     expect(
-      normalizeValue("ABSTAIN", { a: { name: "SNS", kept: false }, b: { name: "酒" }, c: null }, {}),
-    ).toEqual({ a: { name: "SNS", kept: false, trigger: "" } });
+      normalizeValue(
+        "ABSTAIN",
+        { a: { name: "SNS", kept: false }, b: { name: "酒" }, c: null, d: { kind: "do", name: "走る", kept: true } },
+        {},
+      ),
+    ).toEqual({
+      a: { kind: "dont", name: "SNS", kept: false, trigger: "" },
+      d: { kind: "do", name: "走る", kept: true, trigger: "" },
+    });
   });
 
   it("FIXED_MESSAGE は値を持たない", () => {
@@ -174,7 +181,7 @@ describe("valueToPlainText", () => {
         a: { name: "SNS", kept: false, trigger: "寝る前に暇だった" },
         b: { name: "間食", kept: true, trigger: "" },
       }),
-    ).toBe("破った: SNS 寝る前に暇だった");
+    ).toBe("NG: SNS 寝る前に暇だった");
   });
 
   it("習慣の値はテキストにしない", () => {

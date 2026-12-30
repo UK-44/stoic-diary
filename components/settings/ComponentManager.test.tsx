@@ -70,17 +70,17 @@ describe("ComponentManager（固定の流れ）", () => {
     row({ id: "a", key: "c1", name: "独自A" }),
     row({ id: "memo", key: "memo", name: "旧名" }),
     row({ id: "motto", key: "motto", name: "座右の銘", type: "FIXED_MESSAGE", message: "<p>旧</p>" }),
-    row({ id: "ab", key: "abstain", name: "やらないこと", type: "ABSTAIN", items: [{ id: "sns", name: "SNS", since: "2026-12-01" }] }),
+    row({ id: "ab", key: "abstain", name: "旧名", type: "ABSTAIN", items: [{ id: "sns", name: "SNS", since: "2026-12-01" }] }),
     row({ id: "s", key: "shingitai", name: "心技体", type: "SHINGITAI" }),
     row({ id: "b", key: "c2", name: "独自B" }),
   ];
 
-  it("決まった順に並べ、削除・並び替えの対象には自由に追加した項目だけを出す", () => {
+  it("使うのをやめた項目を除いて決まった順に並べ、削除・並び替えの対象には自由に追加した項目だけを出す", () => {
     const { container } = render(<ComponentManager components={withFixed} />);
 
     expect(
       within(screen.getByRole("list")).getAllByRole("listitem").map((li) => li.firstChild?.textContent),
-    ).toEqual(["目指す姿", "長期目標", "総合評価", "座右の銘編集", "やらないこと編集", "心技体", "学び"]);
+    ).toEqual(["目指す姿", "長期目標", "総合評価", "座右の銘編集", "習慣編集", "メモ"]);
     expect(container.querySelectorAll("[draggable]")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "削除" })).toHaveLength(2);
   });
@@ -98,18 +98,25 @@ describe("ComponentManager（固定の流れ）", () => {
     });
   });
 
-  it("やらないことを追加・削除して保存できる", async () => {
+  it("習慣は、やること・やらないことを分けて追加・削除できる", async () => {
     render(<ComponentManager components={withFixed} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "やらないことを編集" }));
+    await userEvent.click(screen.getByRole("button", { name: "習慣を編集" }));
+    // kind の無い登録済みのものは「やらないこと」に出る。
+    expect(within(screen.getByRole("region", { name: "やらないこと" })).getByDisplayValue("SNS")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "＋ やることを追加" }));
+    await userEvent.type(screen.getByPlaceholderText(/10分走る/), "読書");
     await userEvent.click(screen.getByRole("button", { name: "＋ やらないことを追加" }));
     await userEvent.type(screen.getAllByPlaceholderText(/寝室にスマホ/)[1], "間食");
     await userEvent.click(screen.getAllByRole("button", { name: "このやらないことを削除" })[0]);
     await userEvent.click(screen.getByRole("button", { name: "更新" }));
 
     expect(actions.updateComponent).toHaveBeenCalledWith("ab", {
-      name: "やらないこと",
-      items: [{ id: expect.any(String), name: "間食", since: todayKey() }],
+      name: "習慣",
+      items: [
+        { id: expect.any(String), kind: "do", name: "読書", since: todayKey() },
+        { id: expect.any(String), kind: "dont", name: "間食", since: todayKey() },
+      ],
     });
   });
 
@@ -182,7 +189,7 @@ describe("ComponentManager（追加）", () => {
     await userEvent.click(screen.getByRole("button", { name: /^チェックリスト/ }));
     expect(within(addPanel()).getByPlaceholderText("項目追加欄のプレースホルダ（任意）")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /^習慣/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^目標日数つき/ }));
     expect(within(addPanel()).queryByPlaceholderText(/プレースホルダ/)).not.toBeInTheDocument();
     expect(within(addPanel()).getByPlaceholderText(/習慣名/)).toBeInTheDocument();
   });
@@ -191,7 +198,7 @@ describe("ComponentManager（追加）", () => {
     it("習慣行を追加し、名前と難易度を選んで作成する", async () => {
       render(<ComponentManager components={components} />);
 
-      await userEvent.click(screen.getByRole("button", { name: /^習慣/ }));
+      await userEvent.click(screen.getByRole("button", { name: /^目標日数つき/ }));
       await userEvent.type(nameInput(), "習慣");
       await userEvent.click(screen.getByRole("button", { name: "＋ 習慣を追加" }));
       const [first, second] = within(addPanel()).getAllByPlaceholderText(/習慣名/);
@@ -211,7 +218,7 @@ describe("ComponentManager（追加）", () => {
     it("難易度ボタンに目標日数を表示する", async () => {
       render(<ComponentManager components={components} />);
 
-      await userEvent.click(screen.getByRole("button", { name: /^習慣/ }));
+      await userEvent.click(screen.getByRole("button", { name: /^目標日数つき/ }));
 
       expect(within(addPanel()).getByRole("button", { name: /簡単\s*21日/ })).toBeInTheDocument();
       expect(within(addPanel()).getByRole("button", { name: /普通\s*66日/ })).toBeInTheDocument();
@@ -220,7 +227,7 @@ describe("ComponentManager（追加）", () => {
 
     it("習慣が 1 行だけなら削除できず、2 行以上なら削除できる", async () => {
       render(<ComponentManager components={components} />);
-      await userEvent.click(screen.getByRole("button", { name: /^習慣/ }));
+      await userEvent.click(screen.getByRole("button", { name: /^目標日数つき/ }));
 
       expect(within(addPanel()).queryByRole("button", { name: "この習慣を削除" })).not.toBeInTheDocument();
 

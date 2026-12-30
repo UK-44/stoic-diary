@@ -1,4 +1,6 @@
 import {
+  ABSTAIN_KINDS,
+  abstainKind,
   isAbstainValue,
   isShingitaiValue,
   SHINGITAI_PARTS,
@@ -79,13 +81,16 @@ function shingitaiToText(value: ShingitaiValue): string {
 }
 
 function abstainToText(value: AbstainValue): string {
-  return Object.values(value)
-    .map(({ name, kept, trigger }) =>
-      kept
-        ? `- [守った] ${name}`
-        : `- [破った] ${name}${trigger.trim() ? `（きっかけ: ${trigger.trim()}）` : ""}`,
-    )
-    .join("\n");
+  return ABSTAIN_KINDS.flatMap(({ kind, label }) => {
+    const rows = Object.values(value)
+      .filter((a) => abstainKind(a) === kind)
+      .map(({ name, kept, trigger }) =>
+        kept
+          ? `- [守った] ${name}`
+          : `- [破った] ${name}${trigger.trim() ? `（きっかけ: ${trigger.trim()}）` : ""}`,
+      );
+    return rows.length > 0 ? [`＜${label}＞`, ...rows] : [];
+  }).join("\n");
 }
 
 /**

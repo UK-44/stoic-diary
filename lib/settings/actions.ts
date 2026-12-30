@@ -6,7 +6,12 @@ import { requireUser } from "@/lib/auth";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { dateKeyToUtcDate, isDateKey, todayKey } from "@/lib/date";
 import { FIXED_KEYS } from "@/lib/diary/fixed";
-import type { AbstainItem, ComponentType, HabitItem } from "@/lib/diary/types";
+import {
+  abstainKind,
+  type AbstainItem,
+  type ComponentType,
+  type HabitItem,
+} from "@/lib/diary/types";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -65,6 +70,7 @@ function buildConfig(type: ComponentType, input: ComponentInput): Prisma.InputJs
         items: (input.items ?? [])
           .map((it) => ({
             id: it.id,
+            kind: abstainKind(it),
             name: it.name.trim(),
             since: isDateKey(it.since) ? it.since : todayKey(),
           }))

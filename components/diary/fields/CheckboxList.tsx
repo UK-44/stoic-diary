@@ -7,8 +7,8 @@ import { WrappingInput } from "./WrappingInput";
 type Props = {
   value: CheckboxListValue;
   placeholder?: string;
-  /** 追加欄から離れた時にも、入力途中の項目を追加する（Enter を押し忘れても消えない）。 */
-  addOnBlur?: boolean;
+  /** 追加欄を出さない（すでにある項目の確認・修正だけにする）。 */
+  hideAdd?: boolean;
   onChange: (next: CheckboxListValue) => void;
 };
 
@@ -16,7 +16,7 @@ type Props = {
  * 毎日その場で項目を追加・チェックする ToDo 型のチェックボックスリスト。
  * 値は [{ text, checked }] の配列。マスタ側に固定項目は持たない。
  */
-export function CheckboxList({ value, placeholder, addOnBlur, onChange }: Props) {
+export function CheckboxList({ value, placeholder, hideAdd, onChange }: Props) {
   const items = value ?? [];
   const [draft, setDraft] = useState("");
 
@@ -61,14 +61,15 @@ export function CheckboxList({ value, placeholder, addOnBlur, onChange }: Props)
           </button>
         </div>
       ))}
-      <WrappingInput
-        value={draft}
-        onChange={setDraft}
-        onBlur={addOnBlur ? add : undefined}
-        onEnter={add}
-        placeholder={placeholder ?? "項目を追加"}
-        className="ml-[2.125rem]"
-      />
+      {!hideAdd && (
+        <WrappingInput
+          value={draft}
+          onChange={setDraft}
+          onEnter={add}
+          placeholder={placeholder ?? "項目を追加"}
+          className="ml-[2.125rem]"
+        />
+      )}
     </div>
   );
 }

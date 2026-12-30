@@ -11,15 +11,18 @@ import {
   updateComponent,
 } from "@/lib/settings/actions";
 import {
+  ABSTAIN_KINDS,
+  abstainKind,
   HABIT_DIFFICULTY_LABEL,
   HABIT_TARGET_DAYS,
   type AbstainItem,
+  type AbstainKind,
   type ComponentType,
   type HabitDifficulty,
   type HabitItem,
 } from "@/lib/diary/types";
 import { todayKey } from "@/lib/date";
-import { arrangeComponents } from "@/lib/diary/fixed";
+import { arrangeComponents, isRetired } from "@/lib/diary/fixed";
 import { RichTextEditor } from "@/components/diary/fields/RichTextEditor";
 
 /** 固定メッセージ用のリッチテキスト入力欄（markdown 装飾・YouTube 埋め込み可）。 */
@@ -61,16 +64,16 @@ const TEMPLATES: { type: ComponentType; label: string; hint: string }[] = [
   { type: "RICH_TEXT", label: "フリー", hint: "自由記述（箇条書き・太字など）" },
   { type: "LABELED_TEXT", label: "ラベル付き", hint: "見出しに紐づく入力（例: Good / Bad）" },
   { type: "CHECKBOX_LIST", label: "チェックリスト", hint: "その日の項目を追加してチェック" },
-  { type: "HABIT", label: "習慣", hint: "目標日数までチェックを積み上げる" },
+  { type: "HABIT", label: "目標日数つき", hint: "21・66・90日までチェックを積み上げる" },
   { type: "FIXED_MESSAGE", label: "固定メッセージ", hint: "毎日表示する自分宛のメッセージ" },
 ];
 const TYPE_LABEL: Record<ComponentType, string> = {
   RICH_TEXT: "フリー",
   LABELED_TEXT: "ラベル付き",
   CHECKBOX_LIST: "チェックリスト",
-  HABIT: "習慣",
+  HABIT: "目標日数つき",
   SHINGITAI: "心技体",
-  ABSTAIN: "やらないこと",
+  ABSTAIN: "習慣",
   FIXED_MESSAGE: "固定メッセージ",
 };
 const DIFFICULTIES: HabitDifficulty[] = ["EASY", "NORMAL", "HARD"];
@@ -253,7 +256,7 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
             </Link>
           </FixedRow>
           <FixedRow name="総合評価" />
-          {fixed.map((c) =>
+          {fixed.filter((c) => !isRetired(c.key)).map((c) =>
             c.type === "FIXED_MESSAGE" || c.type === "ABSTAIN" ? (
               <EditableFixedRow key={c.id} component={c} onRun={run} disabled={isPending} />
             ) : (
@@ -354,7 +357,12 @@ function FixedRow({ name, children }: { name: string; children?: React.ReactNode
   );
 }
 
-/** やらないことを 1 行ずつ編集する。 */
+const ABSTAIN_EXAMPLE: Record<AbstainKind, string> = {
+  do: "例: 起きたらすぐ10分走る",
+  dont: "例: 寝室にスマホを持ち込まない",
+};
+
+/** 習慣（やること・やらないこと）を 1 行ずつ編集する。 */
 function AbstainEditor({
   value,
   onChange,
@@ -362,56 +370,57 @@ function AbstainEditor({
   value: AbstainItem[];
   onChange: (next: AbstainItem[]) => void;
 }) {
-  const update = (i: number, patch: Partial<AbstainItem>) =>
-    onChange(value.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
+  const update = (id: string, patch: Partial<AbstainItem>) =>
+    onChange(value.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+  const add = (kind: AbstainKind) =>
+    onChange([...value, { id: crypto.randomUUID(), kind, name: "", since: todayKey() }]);
 
   return (
-    <div className="flex flex-col gap-2">
-      {value.map((it, i) => (
-        <div key={it.id} className="flex items-start gap-2 pb-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <input
-              value={it.name}
-              onChange={(e) => update(i, { name: e.target.value })}
-              placeholder="例: 寝室にスマホを持ち込まない"
-              className={inputCls}
-            />
-            <label className="flex items-center gap-2 text-xs text-zinc-500">
-              <input
-                type="date"
-                value={it.since}
-                onChange={(e) => update(i, { since: e.target.value })}
-                className="field text-zinc-300"
-              />
-              から
-            </label>
-          </div>
-          <button
-            type="button"
-            onClick={() => onChange(value.filter((_, idx) => idx !== i))}
-            aria-label="このやらないことを削除"
-            className="flex size-11 shrink-0 items-center justify-center text-zinc-600 hover:text-zinc-300"
-          >
-            ✕
+    <div className="flex flex-col gap-6 pb-3">
+      {ABSTAIN_KINDS.map(({ kind, label }) => (
+        <section key={kind} aria-label={label} className="flex flex-col gap-2">
+          <h4 className="text-xs text-zinc-400">{label}</h4>
+          {value
+            .filter((it) => abstainKind(it) === kind)
+            .map((it) => (
+              <div key={it.id} className="flex items-start gap-2 pb-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <input
+                    value={it.name}
+                    onChange={(e) => update(it.id, { name: e.target.value })}
+                    placeholder={ABSTAIN_EXAMPLE[kind]}
+                    className={inputCls}
+                  />
+                  <label className="flex items-center gap-2 text-xs text-zinc-500">
+                    <input
+                      type="date"
+                      value={it.since}
+                      onChange={(e) => update(it.id, { since: e.target.value })}
+                      className="field text-zinc-300"
+                    />
+                    から
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onChange(value.filter((v) => v.id !== it.id))}
+                  aria-label={`この${label}を削除`}
+                  className="flex size-11 shrink-0 items-center justify-center text-zinc-600 hover:text-zinc-300"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          <button type="button" onClick={() => add(kind)} className="btn-quiet self-start">
+            {`＋ ${label}を追加`}
           </button>
-        </div>
+        </section>
       ))}
-      <button
-        type="button"
-        onClick={() => onChange([...value, newAbstainItem()])}
-        className="self-start py-2 text-xs text-zinc-400 hover:text-zinc-100"
-      >
-        ＋ やらないことを追加
-      </button>
     </div>
   );
 }
 
-function newAbstainItem(): AbstainItem {
-  return { id: crypto.randomUUID(), name: "", since: todayKey() };
-}
-
-/** 固定の項目のうち、中身だけは編集できるもの（座右の銘の言葉・やらないことの一覧）。 */
+/** 固定の項目のうち、中身だけは編集できるもの（座右の銘の言葉・習慣の一覧）。 */
 function EditableFixedRow({
   component,
   onRun,
@@ -423,9 +432,7 @@ function EditableFixedRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState(component.message);
-  const [items, setItems] = useState(() =>
-    component.items.length > 0 ? component.items : [newAbstainItem()],
-  );
+  const [items, setItems] = useState(component.items);
   const isAbstain = component.type === "ABSTAIN";
 
   return (
