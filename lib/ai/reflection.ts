@@ -1,18 +1,12 @@
 import {
-  isAbstainValue,
-  isShingitaiValue,
   SHINGITAI_PARTS,
   valueToPlainText,
-  type AbstainValue,
   type ComponentValue,
   type ShingitaiValue,
 } from "@/lib/diary/types";
 import { HABIT_GOAL } from "@/lib/diary/progress";
 import { isIos } from "@/lib/device";
 import type { PeriodType } from "@/lib/generated/prisma/enums";
-
-// 日次の総合評価ラベル（DiaryEditor と揃える）。
-const DAILY_RATING_LABELS = ["", "悪い", "普通", "良い", "最高"];
 
 /** iPhone 側で用意しておくショートカットの名前（変えるとショートカットが見つからなくなる）。 */
 export const SHORTCUT_NAME = "AskClaude";
@@ -67,7 +61,7 @@ function toText(value: ComponentValue | string | null | undefined): string {
 }
 
 /** 心技体は、どれについて何をやり、どう振り返ったかが分かる形で書き出す。 */
-function shingitaiToText(value: ShingitaiValue): string {
+export function shingitaiToText(value: ShingitaiValue): string {
   return SHINGITAI_PARTS.flatMap(({ key, label }) => {
     const { todos, reflection } = value[key];
     const rows = todos
@@ -77,16 +71,6 @@ function shingitaiToText(value: ShingitaiValue): string {
     if (text) rows.push(`振り返り: ${text}`);
     return rows.length > 0 ? [`＜${label}＞`, ...rows] : [];
   }).join("\n");
-}
-
-function abstainToText(value: AbstainValue): string {
-  return Object.values(value)
-    .map(({ name, kept, trigger, note }) => {
-      const cause = !kept && trigger.trim() ? `（きっかけ: ${trigger.trim()}）` : "";
-      const memo = note?.trim() ? `（メモ: ${note.trim()}）` : "";
-      return `- [${kept ? "守った" : "破った"}] ${name}${cause}${memo}`;
-    })
-    .join("\n");
 }
 
 /**
@@ -155,36 +139,6 @@ function goalBlock(goals: Goals): string[] {
   if (aspiration?.trim()) lines.push("# 目指す姿", aspiration, "");
   if (goal?.trim()) lines.push("# 長期目標", goalDate ? `${goal}（〜${goalDate}）` : goal, "");
   return lines;
-}
-
-// --- 日次 ---
-
-export type DailyItem = { name: string; value: ComponentValue | null };
-
-export function buildDailyPrompt(args: Goals & {
-  dateKey: string;
-  rating: number | null;
-  items: DailyItem[];
-}): string {
-  const lines: string[] = [
-    coachInstruction("今日", "明日"),
-    "",
-    ...goalBlock(args),
-    `# ${args.dateKey} の記録`,
-  ];
-  if (args.rating != null) {
-    lines.push(`総合評価: ${DAILY_RATING_LABELS[args.rating] ?? args.rating}`);
-  }
-  for (const it of args.items) {
-    const text = isShingitaiValue(it.value)
-      ? shingitaiToText(it.value)
-      : isAbstainValue(it.value)
-        ? abstainToText(it.value)
-        : toText(it.value);
-    if (!text) continue;
-    lines.push(`【${it.name}】`, text);
-  }
-  return lines.join("\n");
 }
 
 // --- 週次/月次 ---

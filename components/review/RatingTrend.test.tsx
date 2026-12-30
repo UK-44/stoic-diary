@@ -22,10 +22,10 @@ describe("RatingTrend", () => {
 
   it("評価が高いほど棒を高くし、未評価は最も低くする", () => {
     const { container } = render(
-      <RatingTrend cells={[null, 1, 2, 3, 4].map((rating, i) => ({ key: `2026-09-2${i}`, rating }))} />,
+      <RatingTrend cells={[null, 1, 2, 3, 4, 5].map((rating, i) => ({ key: `2026-09-2${i}`, rating }))} />,
     );
 
-    const heights = ["h-1", "h-2", "h-5", "h-8", "h-11"];
+    const heights = ["h-1", "h-2", "h-4", "h-6", "h-9", "h-12"];
     bars(container).forEach((bar, i) => expect(bar).toHaveClass(heights[i]));
   });
 });

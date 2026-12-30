@@ -28,30 +28,22 @@ import { CheckboxList } from "./fields/CheckboxList";
 import { HabitField } from "./fields/HabitField";
 import { AbstainField } from "./fields/AbstainField";
 import { ShingitaiField } from "./fields/ShingitaiField";
-import { AiReflectionButton } from "@/components/ai/AiReflectionButton";
-import { buildDailyPrompt, type Goals } from "@/lib/ai/reflection";
+import { EvaluateButton } from "./EvaluateButton";
+import { hasRecord } from "@/lib/diary/evaluation";
 
 type Props = {
   dateKey: string;
   form: ResolvedForm;
-  initialRating: number | null;
   /** その日に既にエントリがあるか（未記入なら「日記を書く」から開始） */
   existing: boolean;
-  /** AI振り返り用の目指す姿・長期目標 */
-  goals: Goals;
 };
-
-const RATING_LABELS = ["", "悪い", "普通", "良い", "最高"];
 
 export function DiaryEditor({
   dateKey,
   form,
-  initialRating,
   existing,
-  goals,
 }: Props) {
   const [started, setStarted] = useState(existing);
-  const [rating, setRating] = useState<number | null>(initialRating);
   const [values, setValues] = useState<Record<string, ComponentValue>>(() =>
     initValues(form.components),
   );
@@ -86,25 +78,6 @@ export function DiaryEditor({
 
   return (
     <div className="flex flex-col">
-      {/* コア: 総合評価（4 段階） */}
-      <section aria-label="総合評価" className="mb-10 flex gap-1.5">
-        {[1, 2, 3, 4].map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => {
-              const next = rating === n ? null : n;
-              setRating(next);
-              editDay(dateKey, { rating: next });
-            }}
-            aria-pressed={rating === n}
-            className="choice h-13 flex-1"
-          >
-            {RATING_LABELS[n]}
-          </button>
-        ))}
-      </section>
-
       {/* 固定の項目（座右の銘 → 習慣 → メモ）に続けて、自由に追加した項目 */}
       {form.components
         .filter((c) => !(c.key === "motto" && isRichTextEmpty(c.message ?? "")))
@@ -125,19 +98,8 @@ export function DiaryEditor({
         <SaveIndicator status={status} />
       </div>
 
-      {/* 最下部: 今日の入力内容と長期目標を Claude に渡して振り返る */}
-      <AiReflectionButton
-        buildPrompt={() =>
-          buildDailyPrompt({
-            dateKey,
-            ...goals,
-            rating,
-            items: form.components
-              .filter((c) => c.type !== "FIXED_MESSAGE")
-              .map((c) => ({ name: c.name, value: values[c.componentId] ?? null })),
-          })
-        }
-      />
+      {/* 最下部: 書き終えたら AI に評価させる（結果はその日の一番上に出る） */}
+      <EvaluateButton dateKey={dateKey} ready={hasRecord(Object.values(values))} />
     </div>
   );
 }

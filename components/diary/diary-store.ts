@@ -2,6 +2,7 @@
 
 import { shiftDateKey, weekKeys } from "@/lib/date";
 import { saveDiaryEntry } from "@/lib/diary/actions";
+import type { EvaluateResult } from "@/lib/ai/evaluate-day";
 import type { ComponentValue, DayData, DiaryHomeData } from "@/lib/diary/types";
 
 /**
@@ -27,10 +28,21 @@ export type DiaryState = {
   meta: Omit<DiaryHomeData, "days"> | null;
   days: Record<string, StoredDay>;
   status: Record<string, SaveStatus>;
+  /** AI 評価の状態（日付 key → 評価中、または失敗の理由）。 */
+  evaluating: Record<string, { running: boolean; error: string | null }>;
+  /** いま評価したばかりの日。講評を開いた状態で見せる。 */
+  justEvaluated: string | null;
   loadError: boolean;
 };
 
-const EMPTY: DiaryState = { meta: null, days: {}, status: {}, loadError: false };
+const EMPTY: DiaryState = {
+  meta: null,
+  days: {},
+  status: {},
+  evaluating: {},
+  justEvaluated: null,
+  loadError: false,
+};
 const SAVE_DELAY = 800;
 /** 画面に戻ってきたとき、前回の取得からこれ以上経っていれば取り直す。 */
 const REVALIDATE_AFTER = 15_000;
@@ -68,9 +80,14 @@ export function mergeServerData(prev: DiaryState, data: DiaryHomeData): DiarySta
     const current = base.days[key];
     if (current && current.version >= data.loadedAt) continue;
     if (days === base.days) days = { ...base.days };
+    // 記入内容が同じなら、評価だけを取り込み、入力中のエディタは作り直さない。
     days[key] =
-      current && isSame(current.data, day)
-        ? { ...current, version: data.loadedAt }
+      current && isSame(current.data?.values, day?.values)
+        ? {
+            data: day && { ...day, values: current.data!.values },
+            version: data.loadedAt,
+            revision: current.revision,
+          }
         : { data: day, version: data.loadedAt, revision: (current?.revision ?? -1) + 1 };
   }
 
@@ -133,16 +150,18 @@ export function revalidate(dateKey: string) {
 type Pending = {
   /** 前回の保存以降に変更した項目 */
   dirty: Set<string>;
-  /** まだサーバーに届いていない変更があるか（総合評価だけの変更や空の新規作成も含む） */
+  /** まだサーバーに届いていない変更があるか（空の新規作成も含む） */
   changed: boolean;
   saving: boolean;
   /** 保存中に次の保存が要求されたか（完了後に続けて送る） */
   queued: boolean;
   timer?: ReturnType<typeof setTimeout>;
+  /** 直近に始めた保存 */
+  request?: Promise<void>;
 };
 const pendings = new Map<string, Pending>();
 
-export type DayEdit = { rating?: number | null; values?: Record<string, ComponentValue> };
+export type DayEdit = { values?: Record<string, ComponentValue> };
 
 /** 編集を手元に反映し、最後の変更から 800ms 後に自動保存する（immediate なら即時）。 */
 export function editDay(dateKey: string, edit: DayEdit, { immediate = false } = {}) {
@@ -153,15 +172,15 @@ export function editDay(dateKey: string, edit: DayEdit, { immediate = false } = 
   pending.changed = true;
   Object.keys(edit.values ?? {}).forEach((id) => pending.dirty.add(id));
 
-  const day = current?.data ?? { rating: null, values: {} };
+  const day = current?.data ?? { values: {}, evaluation: null };
   setState({
     ...state,
     days: {
       ...state.days,
       [dateKey]: {
         data: {
-          rating: edit.rating !== undefined ? edit.rating : day.rating,
           values: { ...day.values, ...edit.values },
+          evaluation: day.evaluation && { ...day.evaluation, stale: true },
         },
         version: Infinity,
         revision: current?.revision ?? 0,
@@ -174,16 +193,20 @@ export function editDay(dateKey: string, edit: DayEdit, { immediate = false } = 
   else pending.timer = setTimeout(() => void save(dateKey), SAVE_DELAY);
 }
 
-async function save(dateKey: string) {
+async function save(dateKey: string): Promise<void> {
   const pending = pendings.get(dateKey);
   const day = state.days[dateKey]?.data;
-  if (!pending?.changed || !day) return;
+  if (!pending?.changed || !day) return pending?.request;
   // 同じ日の保存は追い越させず、完了後に残りの変更をまとめて送る。
   if (pending.saving) {
     pending.queued = true;
-    return;
+    return pending.request;
   }
+  pending.request = send(dateKey, pending, day);
+  return pending.request;
+}
 
+async function send(dateKey: string, pending: Pending, day: DayData) {
   clearTimeout(pending.timer);
   const sent = [...pending.dirty];
   pending.dirty = new Set();
@@ -193,7 +216,6 @@ async function save(dateKey: string) {
 
   const result = await saveDiaryEntry({
     dateKey,
-    rating: day.rating,
     values: sent.map((componentId) => ({ componentId, value: day.values[componentId] })),
   }).catch(() => ({ ok: false as const }));
   pending.saving = false;
@@ -228,6 +250,72 @@ function setStatus(dateKey: string, status: SaveStatus) {
 /** デバウンス待ちの変更をすぐに保存する（アプリを閉じる・裏に回すとき用）。 */
 export function flushSaves() {
   for (const dateKey of pendings.keys()) void save(dateKey);
+}
+
+// ---------- AI 評価 ----------
+
+/** 待機中・進行中の保存をすべて終わらせる。保存できなければ false。 */
+async function finishSaving(dateKey: string): Promise<boolean> {
+  for (let pending = pendings.get(dateKey); pending; pending = pendings.get(dateKey)) {
+    const inFlight = pending.saving; // 途中の保存が失敗しても、もう一度は送り直す
+    await save(dateKey);
+    if (!inFlight && state.status[dateKey] === "error") return false;
+  }
+  return true;
+}
+
+/** その日の記録を保存してから AI に評価させる。新しい評価が付いたら true。 */
+export async function evaluate(dateKey: string): Promise<boolean> {
+  if (state.evaluating[dateKey]?.running) return false;
+  setEvaluating(dateKey, true);
+
+  if (!(await finishSaving(dateKey))) {
+    setEvaluating(dateKey, false, "日記を保存できなかったため、評価していません。");
+    return false;
+  }
+  const evaluated = state.days[dateKey]?.data?.values;
+
+  const result = await fetch("/api/diary/evaluation", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dateKey }),
+  })
+    .then((res) => res.json() as Promise<EvaluateResult>)
+    .catch(() => ({ ok: false as const, error: "通信できませんでした。もう一度押してください。" }));
+  if (!result.ok) {
+    setEvaluating(dateKey, false, result.error);
+    return false;
+  }
+
+  setEvaluating(dateKey, false);
+  const stored = state.days[dateKey];
+  if (!stored?.data) return false;
+  setState({
+    ...state,
+    justEvaluated: dateKey,
+    days: {
+      ...state.days,
+      [dateKey]: {
+        ...stored,
+        // 待っている間に書き直していれば、評価は古い内容に対するもの。
+        data: {
+          ...stored.data,
+          evaluation: { ...result.evaluation, stale: stored.data.values !== evaluated },
+        },
+        version: Math.max(stored.version, result.savedAt),
+      },
+    },
+  });
+  return true;
+}
+
+function setEvaluating(dateKey: string, running: boolean, error: string | null = null) {
+  setState({ ...state, evaluating: { ...state.evaluating, [dateKey]: { running, error } } });
+}
+
+/** 評価した直後の表示を終える（別の日やページに移ったとき）。 */
+export function clearJustEvaluated() {
+  if (state.justEvaluated) setState({ ...state, justEvaluated: null });
 }
 
 /** テスト用: モジュールの状態を初期化する。 */

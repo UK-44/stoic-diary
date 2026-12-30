@@ -77,11 +77,22 @@ DiaryEntry ── DiaryEntryValue        (ある日の記録 = コア項目 + �
 | userId | String | 所有者 |
 | date | DateTime (date) | 日付（日単位）。`(userId, date)` で一意 |
 | goal | String? | 目標 |
-| rating | Int? | 総合評価（1〜4） |
+| rating | Int? | 以前の自己評価（1〜4）。いまは付けない（評価は DayEvaluation） |
 | formVersionId | String? | 保存時に適用したフォーム版（スナップショット参照） |
 | createdAt / updatedAt | DateTime | |
 
 - 一意制約: `(userId, date)`。
+
+### DayEvaluation（AI によるその日の評価）
+
+- エントリと 1:1。評価し直すと上書きする。
+- `score`（1〜5。心配な内容の日は点を付けず null）、`headline`（一言）、`review`（講評）、`nextAction`（明日やること）、`evaluatedAt`。
+- `DiaryEntry.updatedAt` が `evaluatedAt` より後なら「評価のあとに変更あり」と出す。
+- 基準は `lib/diary/evaluation.ts`、AI への指示は `lib/ai/evaluation.ts`。
+
+### AiUsage（AI の利用料金の記録）
+
+- 呼び出す前に最大額を記録し、終わったら実際の額にする。月（JST）の合計が 500 円分に届くと呼び出さない（`lib/ai/usage.ts`）。
 
 ### DiaryEntryValue（エントリ内の各部品の入力値）
 

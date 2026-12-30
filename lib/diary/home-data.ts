@@ -18,7 +18,7 @@ export async function loadDiaryHome(
   const loadedAt = Date.now(); // 必ずクエリより前に取る（保存との前後関係の判定に使う）
   const range = { gte: dateKeyToUtcDate(from), lte: dateKeyToUtcDate(to) };
 
-  const [components, entries, values, habitValues] = await Promise.all([
+  const [components, entries, values, habitValues, evaluations] = await Promise.all([
     prisma.diaryComponent.findMany({
       where: { userId },
       orderBy: { order: "asc" },
@@ -26,7 +26,7 @@ export async function loadDiaryHome(
     }),
     prisma.diaryEntry.findMany({
       where: { userId },
-      select: { id: true, date: true, rating: true },
+      select: { id: true, date: true, updatedAt: true },
     }),
     prisma.diaryEntryValue.findMany({
       where: { entry: { userId, date: range } },
@@ -36,16 +36,39 @@ export async function loadDiaryHome(
       where: { entry: { userId }, component: { type: { in: ["HABIT", "ABSTAIN"] } } },
       select: { entryId: true, componentId: true, value: true },
     }),
+    prisma.dayEvaluation.findMany({
+      where: { entry: { userId, date: range } },
+      select: {
+        entryId: true,
+        score: true,
+        headline: true,
+        review: true,
+        nextAction: true,
+        evaluatedAt: true,
+      },
+    }),
   ]);
 
   const dateByEntryId = new Map<string, string>();
   const days: Record<string, DayData | null> = Object.fromEntries(
     rangeKeys(from, to).map((key) => [key, null]),
   );
+  const evaluationByEntryId = new Map(evaluations.map(({ entryId, ...e }) => [entryId, e]));
   for (const e of entries) {
     const key = dateToKey(e.date);
     dateByEntryId.set(e.id, key);
-    if (key in days) days[key] = { rating: e.rating, values: {} };
+    if (!(key in days)) continue;
+    const evaluation = evaluationByEntryId.get(e.id);
+    days[key] = {
+      values: {},
+      evaluation: evaluation
+        ? {
+            ...evaluation,
+            evaluatedAt: evaluation.evaluatedAt.toISOString(),
+            stale: e.updatedAt > evaluation.evaluatedAt,
+          }
+        : null,
+    };
   }
   for (const v of values) {
     const day = days[dateByEntryId.get(v.entryId) ?? ""];

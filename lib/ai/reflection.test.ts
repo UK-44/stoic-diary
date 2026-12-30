@@ -1,96 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { askClaude, buildDailyPrompt, buildPeriodPrompt } from "./reflection";
+import { askClaude, buildPeriodPrompt } from "./reflection";
 
 afterEach(() => {
   vi.restoreAllMocks();
-});
-
-describe("buildDailyPrompt", () => {
-  const base = {
-    dateKey: "2026-09-24",
-    aspiration: "静かな人" as string | null,
-    longTermGoal: "フルマラソン完走",
-    longTermGoalDate: "2027-03-01",
-    rating: 3,
-    items: [
-      { name: "今日の目標", value: "<p>10km 走る</p>" },
-      { name: "メモ", value: "" },
-      { name: "習慣", value: { run: true } },
-    ],
-  };
-
-  it("長期目標を対象日つきで含める", () => {
-    expect(buildDailyPrompt(base)).toContain("# 長期目標\nフルマラソン完走（〜2027-03-01）");
-  });
-
-  it("目指す姿を長期目標とは別に書き、無ければ見出しを出さない", () => {
-    expect(buildDailyPrompt(base)).toContain("# 目指す姿\n静かな人\n\n# 長期目標");
-    expect(buildDailyPrompt({ ...base, aspiration: null })).not.toContain("# 目指す姿");
-  });
-
-  it("心技体は、やること（済/未）と振り返りを書いた所だけ書き出す", () => {
-    const value = {
-      mind: { todos: [], reflection: "<p></p>" },
-      skill: {
-        todos: [
-          { text: "設計を終える", checked: true },
-          { text: "早く寝る", checked: false },
-        ],
-        reflection: "<p>約束を守れた</p>",
-      },
-      body: { todos: [{ text: "走る", checked: false }], reflection: "" },
-    };
-    const prompt = buildDailyPrompt({ ...base, items: [{ name: "心技体", value }] });
-
-    expect(prompt).toContain(
-      "【心技体】\n＜技＞\n- [済] 設計を終える\n- [未] 早く寝る\n振り返り: 約束を守れた\n＜体＞\n- [未] 走る",
-    );
-    expect(prompt).not.toContain("＜心＞");
-  });
-
-  it("習慣は、守った/破ったときっかけを書き出す", () => {
-    const value = {
-      a: { name: "SNS", kept: false, trigger: "寝る前に暇だった" },
-      b: { name: "走る", kept: true, trigger: "", note: "軽かった" },
-    };
-
-    expect(buildDailyPrompt({ ...base, items: [{ name: "習慣", value }] })).toContain(
-      "【習慣】\n- [破った] SNS（きっかけ: 寝る前に暇だった）\n- [守った] 走る（メモ: 軽かった）",
-    );
-  });
-
-  it("対象日が無ければ長期目標だけを書く", () => {
-    const prompt = buildDailyPrompt({ ...base, longTermGoalDate: null });
-
-    expect(prompt).toContain("# 長期目標\nフルマラソン完走\n");
-  });
-
-  it("長期目標が空なら長期目標の見出しを出さない", () => {
-    expect(buildDailyPrompt({ ...base, longTermGoal: "  " })).not.toContain("# 長期目標");
-  });
-
-  it("日付と総合評価のラベルを含める", () => {
-    const prompt = buildDailyPrompt(base);
-
-    expect(prompt).toContain("# 2026-09-24 の記録");
-    expect(prompt).toContain("総合評価: 良い");
-  });
-
-  it("総合評価が無ければ書かない", () => {
-    expect(buildDailyPrompt({ ...base, rating: null })).not.toContain("総合評価:");
-  });
-
-  it("テキストのある項目だけを【項目名】つきで含める", () => {
-    const prompt = buildDailyPrompt(base);
-
-    expect(prompt).toContain("【今日の目標】\n10km 走る");
-    expect(prompt).not.toContain("【メモ】");
-    expect(prompt).not.toContain("【習慣】");
-  });
-
-  it("明日の行動を求める", () => {
-    expect(buildDailyPrompt(base)).toContain("### 4. 明日やること");
-  });
 });
 
 describe("buildPeriodPrompt", () => {
@@ -131,6 +43,18 @@ describe("buildPeriodPrompt", () => {
 
     expect(prompt).toContain("月間目標: 毎日走る");
     expect(prompt).toContain("### 4. 来月やること");
+  });
+
+  it("目指す姿と、対象日つきの長期目標を分けて書き、無ければ見出しを出さない", () => {
+    const goals = { aspiration: "静かな人", longTermGoal: "完走", longTermGoalDate: "2027-03-01" };
+
+    expect(buildPeriodPrompt({ ...base, ...goals })).toContain(
+      "# 目指す姿\n静かな人\n\n# 長期目標\n完走（〜2027-03-01）",
+    );
+    expect(buildPeriodPrompt({ ...base, ...goals, longTermGoalDate: null })).toContain(
+      "# 長期目標\n完走\n",
+    );
+    expect(buildPeriodPrompt({ ...base, longTermGoal: "  " })).not.toMatch(/# (目指す姿|長期目標)/);
   });
 
   it("振り返りは記入のある項目だけを含める", () => {

@@ -57,7 +57,7 @@ export function AppNav() {
       </aside>
 
       {/* スマホ: 下部タブバー（タップ領域を十分に確保＋ホームインジケータ回避） */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex bg-zinc-900 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-10 flex bg-zinc-900 shadow-[0_-6px_24px_rgb(0_0_0/0.7)] pb-[env(safe-area-inset-bottom)] md:hidden">
         {ITEMS.map((it) => {
           const active = isActive(pathname, it.href);
           return (

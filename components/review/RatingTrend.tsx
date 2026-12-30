@@ -5,13 +5,14 @@ type Cell = { key: string; rating: number | null };
 // 評価は色ではなく棒の高さで表す。
 const RATING_BAR = [
   "h-1 bg-zinc-700", // 0 / null
-  "h-2 bg-zinc-500", // 1 悪い
-  "h-5 bg-zinc-500", // 2 普通
-  "h-8 bg-zinc-300", // 3 良い
-  "h-11 bg-zinc-100", // 4 最高
+  "h-2 bg-zinc-500", // 1
+  "h-4 bg-zinc-500", // 2
+  "h-6 bg-zinc-300", // 3
+  "h-9 bg-zinc-300", // 4
+  "h-12 bg-zinc-100", // 5
 ];
 
-/** 期間内の総合評価の推移。 */
+/** 期間内の AI 評価（5 段階）の推移。 */
 export function RatingTrend({ cells }: { cells: Cell[] }) {
   return (
     <div className="flex items-end gap-1 overflow-x-auto">

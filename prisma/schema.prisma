@@ -51,6 +51,7 @@ model User {
   ideas         Idea[]
   notifications     Notification[]
   pushSubscriptions PushSubscription[]
+  aiUsages          AiUsage[]
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 }
@@ -107,9 +108,10 @@ model DiaryEntry {
   id        String            @id @default(cuid())
   userId    String
   date      DateTime          @db.Date
-  rating    Int?
+  rating    Int? // 以前の自己評価 1..4（いまは新しく付けない。評価は DayEvaluation）
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   values    DiaryEntryValue[]
+  evaluation DayEvaluation?
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
@@ -126,6 +128,33 @@ model DiaryEntryValue {
   component   DiaryComponent @relation(fields: [componentId], references: [id], onDelete: Cascade)
 
   @@unique([entryId, componentId])
+}
+
+/// AI によるその日の評価と講評（評価し直すと上書きする）
+model DayEvaluation {
+  id          String     @id @default(cuid())
+  entryId     String     @unique
+  score       Int? // 1..5。心配な内容の日は点を付けない（lib/diary/evaluation.ts の RUBRIC）
+  headline    String // その日を言い表す一文
+  review      String // 講評
+  nextAction  String // 明日やること
+  model       String
+  evaluatedAt DateTime // 評価に使った記録を読んだ時刻。日記の updatedAt がこれより後なら書き直されている
+  entry       DiaryEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+}
+
+/// AI の利用料金の記録（月の上限を超えないようにするため）
+model AiUsage {
+  id           String   @id @default(cuid())
+  userId       String
+  model        String
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  costMicroUsd Int // 100 万分の 1 ドル単位。呼び出す前は最大額を入れておき、終わったら実際の額にする
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 /// 毎日決まった時刻に送る通知（文言と時刻はユーザーが設定する）

@@ -8,7 +8,6 @@ import type { ComponentValue } from "./types";
 
 export type SaveDiaryInput = {
   dateKey: string;
-  rating: number | null;
   /** 変更した項目だけでよい（含まれない項目は保存済みの値のまま） */
   values: { componentId: string; value: ComponentValue }[];
 };
@@ -26,9 +25,6 @@ export async function saveDiaryEntry(
   if (!isDateKey(input.dateKey)) {
     return { ok: false, error: "日付の形式が不正です" };
   }
-  if (input.rating !== null && (input.rating < 1 || input.rating > 4)) {
-    return { ok: false, error: "総合評価は 1〜4 で指定してください" };
-  }
 
   const date = dateKeyToUtcDate(input.dateKey);
 
@@ -36,8 +32,9 @@ export async function saveDiaryEntry(
     await prisma.$transaction(async (tx) => {
       const entry = await tx.diaryEntry.upsert({
         where: { userId_date: { userId, date } },
-        update: { rating: input.rating },
-        create: { userId, date, rating: input.rating },
+        // 項目の値だけを変えたときも更新時刻を進める（AI 評価のあとに書き直したかを見分けるため）。
+        update: { updatedAt: new Date() },
+        create: { userId, date },
       });
 
       for (const { componentId, value } of input.values) {

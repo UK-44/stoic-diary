@@ -135,10 +135,20 @@ export type ResolvedForm = {
   components: ResolvedComponent[];
 };
 
-/** ある日の記入内容（componentId → 入力値）。 */
+/** AI によるその日の評価。 */
+export type DayEvaluation = {
+  score: number | null; // 1..5。心配な内容の日は点を付けない
+  headline: string;
+  review: string;
+  nextAction: string;
+  evaluatedAt: string; // ISO
+  stale: boolean; // 評価したあとに日記を書き直したか
+};
+
+/** ある日の記入内容（componentId → 入力値）と、その評価。 */
 export type DayData = {
-  rating: number | null;
   values: Record<string, ComponentValue>;
+  evaluation: DayEvaluation | null;
 };
 
 /** Home の表示に必要なデータ一式（ある期間の全日付分）。 */

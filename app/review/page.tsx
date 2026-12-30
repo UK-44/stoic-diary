@@ -18,6 +18,7 @@ import { RatingTrend } from "@/components/review/RatingTrend";
 import { PeriodReflection } from "@/components/review/PeriodReflection";
 import { AiReflectionButton } from "@/components/ai/AiReflectionButton";
 import { HabitRecord, type HabitNote } from "@/components/review/HabitRecord";
+import { MAX_SCORE, scoreLabel } from "@/lib/diary/evaluation";
 import { buildPeriodPrompt } from "@/lib/ai/reflection";
 import {
   FIRST_TRACKED_DAY,
@@ -37,7 +38,8 @@ import type { PeriodType } from "@/lib/generated/prisma/enums";
 
 export const dynamic = "force-dynamic";
 
-const RATING_LABELS = ["", "悪い", "悪くない", "良い", "最高"];
+/** AI 評価にする前に自分で付けていた評価（4 段階）。平均や推移には混ぜず、日記の一覧にだけ残す。 */
+const SELF_RATING_LABELS = ["", "悪い", "普通", "良い", "最高"];
 
 export default async function ReviewPage({
   searchParams,
@@ -61,7 +63,15 @@ export default async function ReviewPage({
   // DB 往復を直列に重ねないよう、必要なデータはすべて 1 回の並列取得で揃える。
   // リレーションの include も往復が増えるので使わず、entryId で突き合わせる。
   const period = { gte: dateKeyToUtcDate(from), lte: dateKeyToUtcDate(to) };
-  const [user, periodEntries, review, habitComponents, values, answeredEntries] = await Promise.all([
+  const [
+    user,
+    periodEntries,
+    review,
+    habitComponents,
+    values,
+    answeredEntries,
+    evaluations,
+  ] = await Promise.all([
     requireUser(),
     prisma.diaryEntry.findMany({
       where: { userId, date: period },
@@ -97,24 +107,31 @@ export default async function ReviewPage({
       },
       select: { id: true, date: true },
     }),
+    prisma.dayEvaluation.findMany({
+      where: { entry: { userId, date: period } },
+      select: { entryId: true, score: true },
+    }),
   ]);
 
   const dateByEntryId = new Map(periodEntries.map((e) => [e.id, dateToKey(e.date)]));
-  const entries = periodEntries.map((e) => ({
-    ...e,
-    values: values.filter((v) => v.entryId === e.id),
-  }));
+  const scoreByEntryId = new Map(evaluations.map((e) => [e.entryId, e.score]));
+  const entries = periodEntries.map((e) => {
+    const score = scoreByEntryId.get(e.id);
+    const ratingLabel =
+      score != null
+        ? `${score} ${scoreLabel(score)}`
+        : e.rating != null
+          ? `自己評価 ${SELF_RATING_LABELS[e.rating]}`
+          : null;
+    return { ...e, score, ratingLabel, values: values.filter((v) => v.entryId === e.id) };
+  });
 
-  const ratingByDay = new Map(
-    entries.map((e) => [dateToKey(e.date), e.rating ?? null]),
-  );
-  const cells = days.map((key) => ({ key, rating: ratingByDay.get(key) ?? null }));
+  const scoreByDay = new Map(entries.map((e) => [dateToKey(e.date), e.score]));
+  const cells = days.map((key) => ({ key, rating: scoreByDay.get(key) ?? null }));
 
-  const rated = entries.filter((e) => e.rating != null);
+  const scores = evaluations.flatMap((e) => (e.score === null ? [] : [e.score]));
   const avg =
-    rated.length > 0
-      ? (rated.reduce((sum, e) => sum + (e.rating ?? 0), 0) / rated.length).toFixed(1)
-      : "—";
+    scores.length > 0 ? (scores.reduce((sum, n) => sum + n, 0) / scores.length).toFixed(1) : "—";
 
   // 習慣状況: 各習慣の通算達成日数と、この期間での達成日数を集計する。
   const habitStatuses = habitComponents.flatMap((c) => {
@@ -210,7 +227,7 @@ export default async function ReviewPage({
     },
     filledDays: entries.length,
     totalDays: days.length,
-    avgRating: avg,
+    avgRating: scores.length > 0 ? `${avg}（${MAX_SCORE}段階）` : avg,
     habits: habitStatuses.map((h) => ({
       name: h.name,
       achieved: h.achieved,
@@ -227,7 +244,7 @@ export default async function ReviewPage({
     })),
     entries: entries.map((e) => ({
       date: dateToKey(e.date),
-      ratingLabel: e.rating != null ? RATING_LABELS[e.rating] : null,
+      ratingLabel: e.ratingLabel,
       preview: previewFromValues(e.values),
     })),
   });
@@ -377,9 +394,9 @@ export default async function ReviewPage({
                     <span className="flex-1 truncate text-sm text-zinc-400">
                       {previewFromValues(e.values)}
                     </span>
-                    {e.rating != null && (
+                    {e.ratingLabel && (
                       <span className="shrink-0 text-xs text-zinc-500">
-                        {RATING_LABELS[e.rating]}
+                        {e.ratingLabel}
                       </span>
                     )}
                   </Link>

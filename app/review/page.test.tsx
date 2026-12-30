@@ -7,6 +7,7 @@ const { prisma } = vi.hoisted(() => ({
     periodReview: { findUnique: vi.fn() },
     diaryComponent: { findMany: vi.fn() },
     diaryEntryValue: { findMany: vi.fn() },
+    dayEvaluation: { findMany: vi.fn() },
   },
 }));
 
@@ -28,8 +29,14 @@ vi.mock("@/components/ai/AiReflectionButton", () => ({
 import ReviewPage from "./page";
 
 const utc = (key: string) => new Date(`${key}T00:00:00Z`);
-type Entry = { key: string; rating: number | null; text: string };
-const entry = (key: string, rating: number | null, text = ""): Entry => ({ key, rating, text });
+type Entry = { key: string; score: number | null; text: string; rating: number | null };
+/** score = AI 評価、rating = 以前の自己評価 */
+const entry = (key: string, score: number | null, text = "", rating: number | null = null): Entry => ({
+  key,
+  score,
+  text,
+  rating,
+});
 type Checked = { key: string; componentId: string; value: Record<string, unknown> };
 
 /** 期間内のエントリと習慣のチェックを DB の返り値として用意する（エントリ ID は日付）。 */
@@ -43,6 +50,9 @@ function mockDiary({ entries = [], habits = [] }: { entries?: Entry[]; habits?: 
       .map(([key, r]) => ({ id: key, date: utc(key), rating: r }))
       .filter((e) => e.date >= where.date.gte && e.date <= where.date.lte);
   });
+  prisma.dayEvaluation.findMany.mockResolvedValue(
+    entries.flatMap((e) => (e.score === null ? [] : [{ entryId: e.key, score: e.score }])),
+  );
   prisma.diaryEntryValue.findMany.mockResolvedValue([
     ...entries.map((e) => ({ entryId: e.key, componentId: "text", value: e.text })),
     ...habits.map((h) => ({ entryId: h.key, componentId: h.componentId, value: h.value })),
@@ -63,6 +73,7 @@ beforeEach(() => {
   prisma.periodReview.findUnique.mockResolvedValue(null);
   prisma.diaryComponent.findMany.mockResolvedValue([]);
   prisma.diaryEntryValue.findMany.mockResolvedValue([]);
+  prisma.dayEvaluation.findMany.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -172,8 +183,19 @@ describe("Review ページ（サマリー・日記一覧）", () => {
     const first = list.getByRole("link", { name: /2026-09-24/ });
     expect(first).toHaveAttribute("href", "/?d=2026-09-24");
     expect(first).toHaveTextContent("10km 走った");
-    expect(first).toHaveTextContent("最高");
+    expect(first).toHaveTextContent("4 良い");
     expect(list.getByRole("link", { name: /2026-09-22/ })).toHaveTextContent("休養");
+  });
+
+  it("以前の自己評価は一覧にだけ残し、平均や推移には混ぜない", async () => {
+    mockDiary({ entries: [entry("2026-09-24", 5), entry("2026-09-22", null, "", 1)] });
+
+    await renderReview();
+
+    const list = within(section("この期間の日記"));
+    expect(list.getByRole("link", { name: /2026-09-22/ })).toHaveTextContent("自己評価 悪い");
+    expect(screen.getByText(/^平均評価/)).toHaveTextContent("平均評価 5.0");
+    expect(screen.getByTitle("2026-09-22")).toBeInTheDocument(); // 点なし
   });
 
   it("期間内の記入が無ければ案内を表示する", async () => {
@@ -215,8 +237,8 @@ describe("Review ページ（サマリー・日記一覧）", () => {
 
     const prompt = screen.getByTestId("ai-prompt").textContent!;
     expect(prompt).toContain("# 2026-09-20 〜 2026-09-26 の振り返り");
-    expect(prompt).toContain("記入: 1/7日 / 平均評価: 3.0");
-    expect(prompt).toContain("- 2026-09-24: [良い] 10km 走った");
+    expect(prompt).toContain("記入: 1/7日 / 平均評価: 3.0（5段階）");
+    expect(prompt).toContain("- 2026-09-24: [3 及第] 10km 走った");
   });
 });
 

@@ -12,7 +12,7 @@ const component = (overrides: Partial<Component>): Component => ({
   config: {},
   ...overrides,
 });
-const day = (values: DayData["values"]): DayData => ({ rating: null, values });
+const day = (values: DayData["values"]): DayData => ({ values, evaluation: null });
 const resolve = (
   components: Component[],
   days: Record<string, DayData | null> = {},

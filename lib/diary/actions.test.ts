@@ -21,7 +21,6 @@ import { saveDiaryEntry, type SaveDiaryInput } from "./actions";
 
 const input = (overrides: Partial<SaveDiaryInput> = {}): SaveDiaryInput => ({
   dateKey: "2026-09-24",
-  rating: 3,
   values: [
     { componentId: "c1", value: "<p>本文</p>" },
     { componentId: "c2", value: [{ text: "買い物", checked: false }] },
@@ -42,27 +41,14 @@ describe("saveDiaryEntry", () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it.each([0, 5])("総合評価 %s はエラーを返し、保存しない", async (rating) => {
-    const result = await saveDiaryEntry(input({ rating }));
-
-    expect(result).toEqual({ ok: false, error: "総合評価は 1〜4 で指定してください" });
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
-
-  it.each([1, 4, null])("総合評価 %s は保存できる", async (rating) => {
-    const result = await saveDiaryEntry(input({ rating }));
-
-    expect(result).toEqual({ ok: true, savedAt: expect.any(Number) });
-  });
-
   it("ログイン中ユーザーのその日のエントリを upsert する", async () => {
-    await saveDiaryEntry(input());
+    expect(await saveDiaryEntry(input())).toEqual({ ok: true, savedAt: expect.any(Number) });
 
     const date = new Date("2026-09-24T00:00:00.000Z");
     expect(tx.diaryEntry.upsert).toHaveBeenCalledWith({
       where: { userId_date: { userId: "user-1", date } },
-      update: { rating: 3 },
-      create: { userId: "user-1", date, rating: 3 },
+      update: { updatedAt: expect.any(Date) },
+      create: { userId: "user-1", date },
     });
   });
 

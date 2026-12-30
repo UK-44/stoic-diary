@@ -9,8 +9,10 @@ import type { DayData, DiaryHomeData } from "@/lib/diary/types";
 import { DiaryBodySkeleton } from "@/components/ui/Skeleton";
 import { DiaryEditor } from "./DiaryEditor";
 import { DiaryPane } from "./DiaryPane";
+import { EvaluationCard } from "./EvaluationCard";
 import { WeekStrip } from "./WeekStrip";
 import {
+  clearJustEvaluated,
   flushSaves,
   getServerState,
   getState,
@@ -40,9 +42,11 @@ export function DiaryHome({ initial, goals }: Props) {
   const d = useSearchParams().get("d");
   const selected = d && isDateKey(d) ? d : meta.today;
   const day = state.days[selected];
+  const evaluation = day?.data?.evaluation;
 
   useEffect(() => receive(initial), [initial]);
   useEffect(() => void loadAround(selected), [selected]);
+  useEffect(() => clearJustEvaluated, [selected]);
 
   useEffect(() => {
     // 別のページから戻ってきたとき・アプリを開き直したときに、裏で最新化する。
@@ -86,6 +90,14 @@ export function DiaryHome({ initial, goals }: Props) {
         />
       </header>
 
+      {evaluation && (
+        <EvaluationCard
+          key={`${selected}:${evaluation.evaluatedAt}`} // 評価し直したら開閉も最初の状態に戻す
+          evaluation={evaluation}
+          defaultOpen={state.justEvaluated === selected}
+        />
+      )}
+
       {(goals.aspiration || goals.longTermGoal) && (
         <div className="flex min-h-28 flex-col justify-center gap-6 px-4 pb-8 pt-5">
           {goals.aspiration && (
@@ -114,9 +126,7 @@ export function DiaryHome({ initial, goals }: Props) {
             key={day.revision} // 別端末での編集を取り込んだら、エディタを新しい内容で作り直す
             dateKey={selected}
             form={form}
-            initialRating={day.data?.rating ?? null}
             existing={day.data !== null}
-            goals={goals}
           />
         ) : state.loadError ? (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
