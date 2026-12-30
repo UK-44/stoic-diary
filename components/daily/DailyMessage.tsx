@@ -55,16 +55,20 @@ export function DailyMessage() {
         }}
         suppressHydrationWarning // data-show は script が付ける
       >
-        <p lang="en" className="text-[28px] leading-11 tracking-wide text-zinc-50 md:text-4xl md:leading-14">
-          Make each day
-          <br />
-          your masterpiece.
-        </p>
-        <p className="text-sm leading-7 tracking-widest text-zinc-400">
-          一日一日を、
-          <br />
-          自分の最高傑作にしなさい
-        </p>
+        {/* 日本語が 2 行に収まる大きさにする（狭い画面では幅に合わせて縮める） */}
+        <div className="flex flex-col gap-7 text-[min(26px,6.6vw)] leading-[1.6] tracking-wide text-zinc-50 md:text-4xl md:leading-[1.6]">
+          <p>
+            一日一日を、
+            <br />
+            自分の最高傑作にしなさい
+          </p>
+          <p lang="en">
+            Make each day
+            <br />
+            your masterpiece.
+          </p>
+        </div>
+        <p lang="en" className="text-sm tracking-widest text-zinc-400">— John Wooden</p>
       </div>
       <script
         // ブラウザ側の描画では実行されず React が警告するため、種類を変えておく。

@@ -11,7 +11,7 @@ const open = (pathname = "/") => {
   window.history.replaceState(null, "", pathname);
   return render(<DailyMessage />);
 };
-const message = () => screen.getByText(/Make each day/).parentElement!;
+const message = () => document.getElementById("daily-message")!;
 // jsdom には AnimationEvent が無く、React は接頭辞つきの名前で待ち受ける。
 const endAnimation = (el: Element) => {
   for (const name of ["animationend", "webkitAnimationEnd"]) {
