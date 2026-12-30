@@ -17,10 +17,20 @@ import {
 import { RatingTrend } from "@/components/review/RatingTrend";
 import { PeriodReflection } from "@/components/review/PeriodReflection";
 import { AiReflectionButton } from "@/components/ai/AiReflectionButton";
+import { HabitRecord } from "@/components/review/HabitRecord";
 import { buildPeriodPrompt } from "@/lib/ai/reflection";
+import {
+  FIRST_TRACKED_DAY,
+  groupAnswers,
+  habitProgress,
+  isActive,
+  MAX_ACTIVE_HABITS,
+} from "@/lib/diary/progress";
 import {
   previewFromValues,
   HABIT_TARGET_DAYS,
+  isAbstainValue,
+  type AbstainConfig,
   type HabitConfig,
   type HabitValue,
 } from "@/lib/diary/types";
@@ -52,7 +62,7 @@ export default async function ReviewPage({
   // DB 往復を直列に重ねないよう、必要なデータはすべて 1 回の並列取得で揃える。
   // リレーションの include も往復が増えるので使わず、entryId で突き合わせる。
   const period = { gte: dateKeyToUtcDate(from), lte: dateKeyToUtcDate(to) };
-  const [user, periodEntries, review, habitComponents, values] = await Promise.all([
+  const [user, periodEntries, review, habitComponents, values, answeredEntries] = await Promise.all([
     requireUser(),
     prisma.diaryEntry.findMany({
       where: { userId, date: period },
@@ -69,16 +79,24 @@ export default async function ReviewPage({
       },
     }),
     prisma.diaryComponent.findMany({
-      where: { userId, type: "HABIT" },
+      where: { userId, type: { in: ["HABIT", "ABSTAIN"] } },
       orderBy: { order: "asc" },
     }),
     // この期間の全項目の値（プレビュー用）と、全期間の習慣の値（通算日数用）。
     prisma.diaryEntryValue.findMany({
       where: {
         entry: { userId },
-        OR: [{ entry: { date: period } }, { component: { type: "HABIT" } }],
+        OR: [{ entry: { date: period } }, { component: { type: { in: ["HABIT", "ABSTAIN"] } } }],
       },
       select: { entryId: true, componentId: true, value: true },
+    }),
+    // 習慣の全記録に日付を付けるため。
+    prisma.diaryEntry.findMany({
+      where: {
+        userId,
+        date: { gte: dateKeyToUtcDate(FIRST_TRACKED_DAY), lte: dateKeyToUtcDate(today) },
+      },
+      select: { id: true, date: true },
     }),
   ]);
 
@@ -138,6 +156,26 @@ export default async function ReviewPage({
     });
   });
 
+  // 習慣（やること・やらないこと）の全記録。
+  const answeredDates = new Map(answeredEntries.map((e) => [e.id, dateToKey(e.date)]));
+  const answers = groupAnswers(
+    values.flatMap((v) => {
+      const date = answeredDates.get(v.entryId);
+      return date ? [{ date, value: v.value }] : [];
+    }),
+  );
+  const now = new Date().getTime();
+  const records = habitComponents
+    .flatMap((c) => (c.config as AbstainConfig | null)?.items ?? [])
+    .map((item) => {
+      const own = answers[item.id] ?? {};
+      const { count, streak } = habitProgress(item, own, today, now);
+      return { item, answers: own, count, streak };
+    });
+  const active = records.filter((r) => isActive(r.item));
+  const formed = records.filter((r) => !isActive(r.item));
+  const activeNames = new Set(active.map((r) => r.item.name));
+
   const prevStart =
     periodType === "WEEK" ? shiftDateKey(start, -7) : addMonths(start, -1);
   const nextStart =
@@ -170,6 +208,17 @@ export default async function ReviewPage({
       remaining: h.remaining,
       targetDays: h.targetDays,
       periodCount: h.periodCount,
+    })),
+    promises: active.map(({ item, answers, count }) => ({
+      kind: item.kind,
+      name: item.cue ? `${item.cue} → ${item.name}` : item.name,
+      count,
+      days: days.filter((d) => d >= item.since && d <= today).map((d) => answers[d]?.kept ?? null),
+      triggers: entries
+        .flatMap((e) => e.values)
+        .flatMap(({ value }) => (isAbstainValue(value) && value[item.id] ? [value[item.id]] : []))
+        .filter((a) => !a.kept && a.trigger.trim() !== "")
+        .map((a) => a.trigger.trim()),
     })),
     entries: entries.map((e) => ({
       date: dateToKey(e.date),
@@ -211,6 +260,33 @@ export default async function ReviewPage({
           </span>
         </div>
       </section>
+
+      {/* 習慣の全記録（期間の切り替えに関係なく、始めた日から） */}
+      {active.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xs text-zinc-500">習慣</h2>
+          <ul className="flex flex-col gap-2">
+            {active.map((r) => (
+              <HabitRecord key={r.item.id} {...r} today={today} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {formed.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xs text-zinc-500">身についた習慣</h2>
+          <ul className="flex flex-col gap-2">
+            {formed.map((r) => (
+              <HabitRecord
+                key={r.item.id}
+                {...r}
+                today={today}
+                canRestart={active.length < MAX_ACTIVE_HABITS && !activeNames.has(r.item.name)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* 目標と振り返り */}
       <section className="flex flex-col gap-3">

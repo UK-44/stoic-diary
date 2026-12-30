@@ -8,6 +8,7 @@ const { prisma, revalidatePath } = vi.hoisted(() => ({
     diaryComponent: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
+      findUnique: vi.fn(),
       aggregate: vi.fn(),
       create: vi.fn(),
       update: vi.fn((args: unknown) => ({ op: "update", args })),
@@ -23,6 +24,7 @@ vi.mock("@/lib/auth", () => ({ requireUser: vi.fn(async () => ({ id: "user-1" })
 vi.mock("next/cache", () => ({ revalidatePath }));
 
 import {
+  answerHabitCheck,
   createComponent,
   deleteComponent,
   moveComponent,
@@ -31,7 +33,7 @@ import {
   updateComponent,
   type ComponentInput,
 } from "./actions";
-import type { ComponentType } from "@/lib/diary/types";
+import type { AbstainItem, ComponentType } from "@/lib/diary/types";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -235,6 +237,62 @@ describe("updateComponent", () => {
       where: { id: "c1" },
       data: { name: "Good/Bad", config: { groups: ["Good", "Bad"] } },
     });
+  });
+});
+
+describe("習慣の数と、66 回目の答え", () => {
+  const habit = (id: string, o = {}) => ({ id, name: id, since: "2027-01-01", ...o });
+  const saved = (...items: object[]) => {
+    const row = { id: "ab", type: "ABSTAIN", config: { items } };
+    prisma.diaryComponent.findFirst.mockResolvedValue(row);
+    prisma.diaryComponent.findUnique.mockResolvedValue(row);
+  };
+  const updated = () => {
+    const [args] = prisma.diaryComponent.update.mock.calls[0];
+    return (args as { data: { config: { items: AbstainItem[] } } }).data.config.items;
+  };
+
+  it("同時に取り組めるのは 3 つまで（身についたものは数えない）", async () => {
+    saved(habit("a"));
+    const three = [habit("a"), habit("b"), habit("c")];
+
+    expect((await updateComponent("ab", { name: "習慣", items: [...three, habit("d")] })).ok).toBe(false);
+    expect(prisma.diaryComponent.update).not.toHaveBeenCalled();
+    const formed = habit("d", { formedOn: "2027-03-07" });
+    expect((await updateComponent("ab", { name: "習慣", items: [...three, formed] })).ok).toBe(true);
+    expect(updated()[3].formedOn).toBe("2027-03-07");
+  });
+
+  it("「はい」は身についた日を、「まだ」は答えた日を残す", async () => {
+    saved(habit("a"), habit("b"));
+
+    await answerHabitCheck("a", "formed");
+    expect(updated()).toEqual([habit("a", { formedOn: todayKey() }), habit("b")]);
+    prisma.diaryComponent.update.mockClear();
+    await answerHabitCheck("b", "notYet");
+    expect(updated()).toEqual([habit("a"), habit("b", { notYetOn: todayKey() })]);
+  });
+
+  it("もう一度取り組むときは、身についた記録を残して新しく始める", async () => {
+    const formed = habit("a", { formedOn: "2027-03-07" });
+    saved(formed);
+
+    await answerHabitCheck("a", "again");
+
+    expect(updated()).toEqual([
+      formed,
+      expect.objectContaining({ name: "a", since: todayKey(), addedOn: todayKey() }),
+    ]);
+    expect(updated()[1]).not.toMatchObject({ id: "a" });
+    expect(updated()[1]).not.toHaveProperty("formedOn");
+  });
+
+  it("枠が空いていなければ、もう一度は始められない", async () => {
+    saved(habit("a", { formedOn: "2027-03-07" }), habit("b"), habit("c"), habit("d"));
+
+    expect((await answerHabitCheck("a", "again")).ok).toBe(false);
+    expect((await answerHabitCheck("x", "formed")).ok).toBe(false);
+    expect(prisma.diaryComponent.update).not.toHaveBeenCalled();
   });
 });
 

@@ -21,8 +21,8 @@ beforeEach(() => {
     { id: "c1", key: "memo", name: "メモ", type: "RICH_TEXT", config: null },
   ]);
   prisma.diaryEntry.findMany.mockResolvedValue([
-    { id: "e0", date: utc("2026-08-01"), rating: 1, createdAt: utc("2026-08-01") },
-    { id: "e1", date: utc("2026-09-21"), rating: 3, createdAt: utc("2026-09-21") },
+    { id: "e0", date: utc("2026-08-01"), rating: 1 },
+    { id: "e1", date: utc("2026-09-21"), rating: 3 },
   ]);
   prisma.diaryEntryValue.findMany.mockImplementation(async ({ where }) =>
     where.component

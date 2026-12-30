@@ -17,7 +17,9 @@ const resolve = (
   components: Component[],
   days: Record<string, DayData | null> = {},
   habitChecks: Record<string, string[]> = {},
-) => resolveForm({ components, habitChecks, restarts: [] }, days, "2026-09-24").components;
+) => resolveForm(
+    { components, habitChecks, habitAnswers: {}, today: "2026-09-24", loadedAt: 0 },
+    days, "2026-09-24").components;
 
 describe("resolveForm", () => {
   it("その日の値を項目に紐づけ、値の無い項目は null にする", () => {
@@ -59,6 +61,25 @@ describe("resolveForm", () => {
 
     expect(resolve([s], { "2026-09-24": day({ s: value }) }).map((c) => c.value)).toEqual([value]);
     expect(resolve([s], { "2026-09-23": day({ s: value }) })).toEqual([]);
+  });
+
+  it("習慣の進み具合は、手元の答えを優先して数え、身についたかは今日だけ問う", () => {
+    const run = { id: "run", name: "走る", since: "2026-07-20", addedOn: "2026-09-23" };
+    const data = {
+      components: [component({ componentId: "h", type: "ABSTAIN" as const, config: { items: [run] } })],
+      habitChecks: {},
+      habitAnswers: { run: { "2026-09-23": { kept: true }, "2026-09-24": { kept: false } } },
+      today: "2026-09-24",
+      loadedAt: 0,
+    };
+    const days = { "2026-09-24": day({ h: { run: { name: "走る", kept: true, trigger: "" } } }) };
+
+    expect(resolveForm(data, days, "2026-09-24").components[0].progress).toEqual({
+      run: { count: 67, streak: 67, restarted: false, ask: true },
+    });
+    expect(resolveForm(data, days, "2026-09-23").components[0].progress).toEqual({
+      run: { count: 66, streak: 66, restarted: false, ask: false },
+    });
   });
 
   it("固定メッセージは設定の文面を message に入れる（他の種類は null）", () => {

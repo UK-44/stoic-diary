@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { dateKeyToUtcDate, dateToKey, rangeKeys, todayKey } from "@/lib/date";
-import { findRestarts } from "./restart";
+import { groupAnswers } from "./progress";
 import type { ComponentValue, DayData, DiaryHomeData, HabitValue } from "./types";
 
 /**
@@ -26,14 +26,14 @@ export async function loadDiaryHome(
     }),
     prisma.diaryEntry.findMany({
       where: { userId },
-      select: { id: true, date: true, rating: true, createdAt: true },
+      select: { id: true, date: true, rating: true },
     }),
     prisma.diaryEntryValue.findMany({
       where: { entry: { userId, date: range } },
       select: { entryId: true, componentId: true, value: true },
     }),
     prisma.diaryEntryValue.findMany({
-      where: { entry: { userId }, component: { type: "HABIT" } },
+      where: { entry: { userId }, component: { type: { in: ["HABIT", "ABSTAIN"] } } },
       select: { entryId: true, componentId: true, value: true },
     }),
   ]);
@@ -72,9 +72,11 @@ export async function loadDiaryHome(
     })),
     entryDates: [...dateByEntryId.values()],
     habitChecks,
-    restarts: findRestarts(
-      entries.map((e) => ({ date: dateToKey(e.date), createdAt: e.createdAt })),
-      new Date(loadedAt),
+    habitAnswers: groupAnswers(
+      habitValues.flatMap((v) => {
+        const date = dateByEntryId.get(v.entryId);
+        return date ? [{ date, value: v.value }] : [];
+      }),
     ),
     days,
   };

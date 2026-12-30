@@ -6,8 +6,10 @@ import { requireUser } from "@/lib/auth";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { dateKeyToUtcDate, isDateKey, todayKey } from "@/lib/date";
 import { FIXED_KEYS } from "@/lib/diary/fixed";
+import { isActive, MAX_ACTIVE_HABITS } from "@/lib/diary/progress";
 import {
   abstainKind,
+  type AbstainConfig,
   type AbstainItem,
   type ComponentType,
   type HabitItem,
@@ -72,7 +74,11 @@ function buildConfig(type: ComponentType, input: ComponentInput): Prisma.InputJs
             id: it.id,
             kind: abstainKind(it),
             name: it.name.trim(),
+            cue: it.cue?.trim() || undefined,
             since: isDateKey(it.since) ? it.since : todayKey(),
+            addedOn: it.addedOn,
+            formedOn: it.formedOn,
+            notYetOn: it.notYetOn,
           }))
           .filter((it) => it.name !== ""),
       };
@@ -133,12 +139,61 @@ export async function updateComponent(
   if (input.name.trim() === "") return { ok: false, error: "項目名を入力してください" };
   // 心技体の詳細は DB で管理する。画面からの更新で消してしまわないようにする。
   if (existing.type === "SHINGITAI") return { ok: false, error: "この項目は変更できません" };
+  if (existing.type === "ABSTAIN") {
+    const active = (items: AbstainItem[] = []) =>
+      items.filter((it) => isActive(it) && it.name.trim() !== "").length;
+    // すでに超えている分の編集までは止めない。
+    const limit = Math.max(MAX_ACTIVE_HABITS, active((existing.config as AbstainConfig)?.items));
+    if (active(input.items) > limit) return { ok: false, error: TOO_MANY_HABITS };
+  }
 
   await prisma.diaryComponent.update({
     where: { id },
     data: { name: input.name.trim(), config: buildConfig(existing.type, input) },
   });
   revalidatePath("/settings");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+const TOO_MANY_HABITS = `同時に取り組める習慣は${MAX_ACTIVE_HABITS}つまでです`;
+
+/**
+ * 66 回続いた習慣への答えを残す。
+ * - formed: 身についた。毎日の画面から外し、枠を空ける
+ * - notYet: まだ。このまま続ける
+ * - again: 身についた習慣に、今日から改めて取り組む（身についた記録は残し、新しい習慣として始める）
+ */
+export async function answerHabitCheck(
+  itemId: string,
+  answer: "formed" | "notYet" | "again",
+): Promise<ActionResult> {
+  const user = await requireUser();
+  const component = await prisma.diaryComponent.findUnique({
+    where: { userId_key: { userId: user.id, key: "abstain" } },
+  });
+  const items = ((component?.config ?? {}) as AbstainConfig).items ?? [];
+  const item = items.find((it) => it.id === itemId);
+  if (!component || !item) return { ok: false, error: "対象が見つかりません" };
+  if (answer === "again" && items.filter(isActive).length >= MAX_ACTIVE_HABITS) {
+    return { ok: false, error: TOO_MANY_HABITS };
+  }
+
+  const today = todayKey();
+  const { kind, name, cue } = item;
+  const next: AbstainItem[] =
+    answer === "again"
+      ? [...items, { id: crypto.randomUUID(), kind, name, cue, since: today, addedOn: today }]
+      : items.map((it) => {
+          if (it.id !== itemId) return it;
+          return answer === "formed" ? { ...it, formedOn: today } : { ...it, notYetOn: today };
+        });
+  await prisma.diaryComponent.update({
+    where: { id: component.id },
+    data: { config: { items: next } },
+  });
+  revalidatePath("/settings");
+  revalidatePath("/review");
   revalidatePath("/");
   return { ok: true };
 }

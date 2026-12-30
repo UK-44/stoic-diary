@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth";
+import { MISSED_DAY_LABEL } from "@/lib/notification/missed-day";
 import { getVapidPublicKey } from "@/lib/notification/push";
 import { NotificationList } from "@/components/settings/NotificationList";
 import { PushToggle } from "@/components/settings/PushToggle";
@@ -27,7 +28,11 @@ export default async function NotificationSettingsPage() {
         </p>
       </div>
       <PushToggle publicKey={getVapidPublicKey()} />
-      <NotificationList notifications={notifications} />
+      <NotificationList
+        notifications={notifications.map((n) =>
+          n.kind === "MISSED_DAY" ? { ...n, message: MISSED_DAY_LABEL } : n,
+        )}
+      />
     </div>
   );
 }

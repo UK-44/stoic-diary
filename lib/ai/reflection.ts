@@ -5,10 +5,12 @@ import {
   isShingitaiValue,
   SHINGITAI_PARTS,
   valueToPlainText,
+  type AbstainKind,
   type AbstainValue,
   type ComponentValue,
   type ShingitaiValue,
 } from "@/lib/diary/types";
+import { HABIT_GOAL } from "@/lib/diary/progress";
 import { isIos } from "@/lib/device";
 import type { PeriodType } from "@/lib/generated/prisma/enums";
 
@@ -201,6 +203,15 @@ export type PeriodHabit = {
   periodCount: number;
 };
 
+/** 習慣の約束（やること・やらないこと）の、この期間の結果。 */
+export type PeriodPromise = {
+  kind?: AbstainKind;
+  name: string;
+  count: number; // 始めてからの OK の日数
+  days: (boolean | null)[]; // OK / NG / 未回答
+  triggers: string[]; // NG のきっかけ
+};
+
 export type PeriodEntry = {
   date: string;
   ratingLabel: string | null;
@@ -215,6 +226,7 @@ export function buildPeriodPrompt(args: Goals & {
   totalDays: number;
   avgRating: string;
   habits: PeriodHabit[];
+  promises?: PeriodPromise[];
   entries: PeriodEntry[];
 }): string {
   const isWeek = args.periodType === "WEEK";
@@ -241,6 +253,18 @@ export function buildPeriodPrompt(args: Goals & {
   }
 
   lines.push("", "# 指標", `記入: ${args.filledDays}/${args.totalDays}日 / 平均評価: ${args.avgRating}`);
+
+  if (args.promises && args.promises.length > 0) {
+    lines.push("", `# 習慣（OK ${HABIT_GOAL}日で身についたかを確かめる）`);
+    for (const p of args.promises) {
+      const label = ABSTAIN_KINDS.find((k) => k.kind === abstainKind(p))!.label;
+      const times = (v: boolean | null) => p.days.filter((d) => d === v).length;
+      lines.push(
+        `- ${label}「${p.name}」: 通算OK ${p.count}日 / この期間 守った${times(true)}日・破った${times(false)}日・未回答${times(null)}日`,
+      );
+      if (p.triggers.length > 0) lines.push(`  破ったきっかけ: ${p.triggers.join(" / ")}`);
+    }
+  }
 
   if (args.habits.length > 0) {
     lines.push("", "# 習慣状況");

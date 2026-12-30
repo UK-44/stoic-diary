@@ -8,6 +8,7 @@ const { saveDiaryEntry, askClaude } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/diary/actions", () => ({ saveDiaryEntry }));
+vi.mock("@/lib/settings/actions", () => ({}));
 vi.mock("@/lib/ai/reflection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai/reflection")>()),
   askClaude,
@@ -26,11 +27,11 @@ const component = (overrides: Partial<ResolvedComponent>): ResolvedComponent => 
   message: null,
   value: null,
   habit: null,
+  progress: null,
   ...overrides,
 });
 
 const form: ResolvedForm = {
-  restart: null,
   components: [
     component({ componentId: "goal", name: "今日の目標", value: "<p>10km 走る</p>" }),
     component({

@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+const { answerHabitCheck } = vi.hoisted(() => ({
+  answerHabitCheck: vi.fn(async () => ({ ok: true })),
+}));
+vi.mock("@/lib/settings/actions", () => ({ answerHabitCheck }));
+
 import { AbstainField } from "./AbstainField";
 import type { AbstainItem, AbstainValue } from "@/lib/diary/types";
 
@@ -7,9 +12,22 @@ const items = [
   { id: "sns", name: "SNS を見ない", since: "2026-12-28" },
   { id: "snack", name: "間食しない", since: "2026-12-30" },
 ];
-const renderField = (value: AbstainValue, list: AbstainItem[] = items, dateKey = "2026-12-30", restart: string | null = null) => {
+const renderField = (
+  value: AbstainValue,
+  list: AbstainItem[] = items,
+  dateKey = "2026-12-30",
+  progress = {},
+) => {
   const onChange = vi.fn();
-  render(<AbstainField dateKey={dateKey} restart={restart} items={list} value={value} onChange={onChange} />);
+  render(
+    <AbstainField
+      dateKey={dateKey}
+      progress={progress}
+      items={list}
+      value={value}
+      onChange={onChange}
+    />,
+  );
   return onChange;
 };
 const button = (item: string, name: string) =>
@@ -25,23 +43,75 @@ describe("AbstainField", () => {
   it("やること・やらないことに分けて出し、無いほうは見出しも出さない", () => {
     renderField({}, [...items, { id: "run", kind: "do", name: "走る", since: "2026-12-30" }]);
 
-    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["やること", "やらないこと"]);
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
+      "やること",
+      "やらないこと",
+    ]);
     expect(
       within(screen.getByRole("region", { name: "やること" })).getAllByRole("listitem"),
     ).toHaveLength(1);
   });
 
-  it("いつからの約束で、その日が何日目かを出す", () => {
-    renderField({});
+  it("OK の日数と、いつからの約束か、やり直しかを出す", () => {
+    renderField({}, items, "2026-12-30", {
+      sns: { count: 23, streak: 1, restarted: false, ask: false },
+      snack: { count: 1, streak: 1, restarted: true, ask: false },
+    });
 
-    expect(screen.getByText("2026/12/28 から・3日目")).toBeInTheDocument();
-    expect(screen.getByText("2026/12/30 から・1日目")).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "SNS を見ない" })).toHaveTextContent(
+      "23日連続1日2026/12/28 から",
+    );
+    expect(screen.getByRole("listitem", { name: "間食しない" })).toHaveTextContent(
+      "1日連続1日2026/12/30 から・やり直し",
+    );
   });
 
-  it("日数が戻ったら、約束した日は残したまま、やり直した日から数える", () => {
-    renderField({}, items, "2027-01-04", "2027-01-03");
+  it("66 日までの進捗をバーで出す", () => {
+    renderField({}, items, "2026-12-30", {
+      sns: { count: 33, streak: 1, restarted: false, ask: false },
+      snack: { count: 70, streak: 1, restarted: false, ask: false },
+    });
 
-    expect(screen.getByText("2026/12/28 から・やり直し 2日目")).toBeInTheDocument();
+    const [sns, snack] = screen.getAllByRole("progressbar");
+    expect(sns.firstElementChild).toHaveStyle({ width: "50%" });
+    expect(snack.firstElementChild).toHaveStyle({ width: "100%" });
+  });
+
+  it("66 日続いた習慣には、身についたかを問う", async () => {
+    renderField({}, items, "2026-12-30", {
+      sns: { count: 66, streak: 1, restarted: false, ask: true },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "はい" }));
+
+    await waitFor(() => expect(answerHabitCheck).toHaveBeenCalledWith("sns", "formed"));
+    expect(screen.getAllByText(/考えなくてもできる/)).toHaveLength(1);
+  });
+
+  it("身についた習慣は、答えた日を除いて出さない", () => {
+    const formed = [{ ...items[0], formedOn: "2026-12-30" }, items[1]];
+    renderField({}, formed, "2026-12-31");
+
+    expect(screen.queryByText("SNS を見ない")).not.toBeInTheDocument();
+  });
+
+  it("答えを取り消して付け直しても、最初に答えた時刻を保つ", () => {
+    const at = "2026-12-30T12:00:00.000Z";
+    const onChange = vi.fn();
+    const props = { dateKey: "2026-12-30", progress: {}, items, onChange };
+    const { rerender } = render(
+      <AbstainField
+        {...props}
+        value={{ sns: { name: "SNS を見ない", kept: true, trigger: "", at } }}
+      />,
+    );
+    fireEvent.click(button("SNS を見ない", "OK"));
+    rerender(<AbstainField {...props} value={{}} />);
+    fireEvent.click(button("SNS を見ない", "NG"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      sns: expect.objectContaining({ kept: false, at }),
+    });
   });
 
   it("約束する前の日には出さない", () => {
@@ -63,7 +133,8 @@ describe("AbstainField", () => {
   it("答えていないものは、守ったことにも破ったことにもしない", () => {
     renderField({});
 
-    for (const b of screen.getAllByRole("button")) expect(b).toHaveAttribute("aria-pressed", "false");
+    for (const b of screen.getAllByRole("button"))
+      expect(b).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
@@ -75,7 +146,7 @@ describe("AbstainField", () => {
 
     expect(onChange).toHaveBeenCalledWith({
       sns: kept,
-      snack: { kind: "dont", name: "間食しない", kept: false, trigger: "" },
+      snack: { kind: "dont", name: "間食しない", kept: false, trigger: "", at: expect.any(String) },
     });
   });
 
@@ -89,7 +160,10 @@ describe("AbstainField", () => {
 
   it("破ったときだけ、きっかけを書ける", () => {
     const broken = { name: "SNS を見ない", kept: false, trigger: "" };
-    const onChange = renderField({ sns: broken, snack: { name: "間食しない", kept: true, trigger: "" } });
+    const onChange = renderField({
+      sns: broken,
+      snack: { name: "間食しない", kept: true, trigger: "" },
+    });
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "寝る前に暇だった" } });
 

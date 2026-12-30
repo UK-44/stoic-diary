@@ -59,7 +59,19 @@ export type AbstainItem = {
   id: string; // 日をまたいで紐づけるための安定 ID
   kind?: AbstainKind;
   name: string;
+  /** きっかけ。「起きたら」「スマホを触りたくなったら」など、いつ行うか。 */
+  cue?: string;
   since: string; // いつからの約束か（YYYY-MM-DD）
+  addedOn?: string; // アプリに登録した日（YYYY-MM-DD）
+  formedOn?: string; // 身についたと答えた日。毎日の画面から外す
+  notYetOn?: string; // 66 回を過ぎて「まだ」と答えた日
+};
+/** 習慣 1 件の、ある日の時点での進み具合（計算は lib/diary/progress.ts）。 */
+export type AbstainProgress = {
+  count: number; // OK の日数
+  streak: number; // OK が途切れず続いている日数
+  restarted: boolean; // 0 からやり直しているか（条件は lib/diary/restart.ts）
+  ask: boolean; // 身についたかを問うか
 };
 export type AbstainConfig = { items?: AbstainItem[] };
 
@@ -78,7 +90,7 @@ export type ShingitaiValue = Record<ShingitaiKey, ShingitaiEntry>;
 /** id → その日の答え。未回答は持たない。後で項目を変えても読めるよう、名前も一緒に残す。 */
 export type AbstainValue = Record<
   string,
-  { kind?: AbstainKind; name: string; kept: boolean; trigger: string }
+  { kind?: AbstainKind; name: string; kept: boolean; trigger: string; at?: string /* 最初に答えた時刻（ISO） */ }
 >;
 export type ComponentValue =
   | RichTextValue
@@ -118,13 +130,13 @@ export type ResolvedComponent = {
   value: ComponentValue | null;
   /** HABIT の各習慣の進捗（HABIT 以外は null） */
   habit: HabitProgress[] | null;
+  /** ABSTAIN の各習慣の進み具合（習慣の id → 進み具合。ABSTAIN 以外は null） */
+  progress: Record<string, AbstainProgress> | null;
 };
 
 /** ある日付に対して解決されたフォーム全体（＝ユーザーの項目一覧） */
 export type ResolvedForm = {
   components: ResolvedComponent[];
-  /** この日の時点で、習慣の日数を最後に 1 日目へ戻した日（lib/diary/restart.ts） */
-  restart: string | null;
 };
 
 /** ある日の記入内容（componentId → 入力値）。 */
@@ -144,8 +156,8 @@ export type DiaryHomeData = {
   entryDates: string[];
   /** `${componentId}:${habitId}` → チェックした日付 key（全期間） */
   habitChecks: Record<string, string[]>;
-  /** 2 日続けて未記入だったため、習慣の日数が 1 日目に戻った日（古い順） */
-  restarts: string[];
+  /** 習慣の id → 日付 key → その日の答え（全期間） */
+  habitAnswers: Record<string, Record<string, { kept: boolean; at?: string }>>;
   /** 読み込んだ期間の日付 key → 記入内容（未記入の日は null） */
   days: Record<string, DayData | null>;
 };
@@ -223,7 +235,7 @@ export function normalizeValue(
   if (type === "ABSTAIN") {
     const obj = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<
       string,
-      { kind?: unknown; name?: unknown; kept?: unknown; trigger?: unknown } | null
+      { kind?: unknown; name?: unknown; kept?: unknown; trigger?: unknown; at?: unknown } | null
     >;
     const out: AbstainValue = {};
     for (const [id, a] of Object.entries(obj)) {
@@ -233,6 +245,7 @@ export function normalizeValue(
         name: typeof a.name === "string" ? a.name : "",
         kept: a.kept,
         trigger: typeof a.trigger === "string" ? a.trigger : "",
+        ...(typeof a.at === "string" ? { at: a.at } : {}),
       };
     }
     return out;

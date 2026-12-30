@@ -11,6 +11,7 @@ const { prisma } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({ prisma }));
+vi.mock("@/lib/settings/actions", () => ({}));
 vi.mock("@/lib/auth", () => ({
   requireUserId: vi.fn(async () => "user-1"),
   requireUser: vi.fn(async () => ({ id: "user-1", longTermGoal: null, longTermGoalDate: null })),
@@ -29,7 +30,7 @@ import ReviewPage from "./page";
 const utc = (key: string) => new Date(`${key}T00:00:00Z`);
 type Entry = { key: string; rating: number | null; text: string };
 const entry = (key: string, rating: number | null, text = ""): Entry => ({ key, rating, text });
-type Checked = { key: string; componentId: string; value: Record<string, boolean> };
+type Checked = { key: string; componentId: string; value: Record<string, unknown> };
 
 /** 期間内のエントリと習慣のチェックを DB の返り値として用意する（エントリ ID は日付）。 */
 function mockDiary({ entries = [], habits = [] }: { entries?: Entry[]; habits?: Checked[] }) {
@@ -219,6 +220,44 @@ describe("Review ページ（サマリー・日記一覧）", () => {
   });
 });
 
+describe("Review ページ（習慣の全記録）", () => {
+  const habit = (id: string, name: string, o = {}) => ({ id, name, since: "2026-12-30", ...o });
+  const answer = (kept: boolean, trigger = "") => ({ name: "x", kept, trigger });
+
+  it("取り組み中と身についた習慣を分けて残し、AI にも期間の結果を渡す", async () => {
+    vi.setSystemTime(new Date("2027-01-02T03:00:00Z"));
+    prisma.diaryComponent.findMany.mockResolvedValue([
+      {
+        id: "ab",
+        type: "ABSTAIN",
+        config: {
+          items: [
+            habit("sns", "SNS を見ない", { cue: "寝る前" }),
+            habit("run", "走る", { kind: "do", formedOn: "2026-12-31" }),
+          ],
+        },
+      },
+    ]);
+    mockDiary({
+      habits: [
+        { key: "2026-12-30", componentId: "ab", value: { sns: answer(true), run: answer(true) } },
+        { key: "2027-01-01", componentId: "ab", value: { sns: answer(false, "暇だった") } },
+      ],
+    });
+
+    await renderReview();
+
+    const active = within(section("習慣"));
+    expect(active.getByRole("listitem", { name: "SNS を見ない" })).toHaveTextContent("1日");
+    expect(active.queryByText("走る")).not.toBeInTheDocument();
+    const formed = within(section("身についた習慣"));
+    expect(formed.getByRole("listitem", { name: "走る" })).toHaveTextContent("2026/12/31 に身についた");
+    expect(screen.getByTestId("ai-prompt")).toHaveTextContent(
+      "やらないこと「寝る前 → SNS を見ない」: 通算OK 1日 / この期間 守った1日・破った1日・未回答2日 破ったきっかけ: 暇だった",
+    );
+  });
+});
+
 describe("Review ページ（習慣状況）", () => {
   const habitComponent = {
     id: "h",
@@ -259,7 +298,7 @@ describe("Review ページ（習慣状況）", () => {
     await renderReview();
 
     expect(prisma.diaryComponent.findMany).toHaveBeenCalledWith({
-      where: { userId: "user-1", type: "HABIT" },
+      where: { userId: "user-1", type: { in: ["HABIT", "ABSTAIN"] } },
       orderBy: { order: "asc" },
     });
     expect(habitRow("ランニング")).toHaveTextContent("残り 19 / 21 日");

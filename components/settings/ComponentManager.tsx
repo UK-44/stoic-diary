@@ -23,6 +23,8 @@ import {
 } from "@/lib/diary/types";
 import { todayKey } from "@/lib/date";
 import { arrangeComponents, isRetired } from "@/lib/diary/fixed";
+import { HABIT_GOAL, isActive, MAX_ACTIVE_HABITS } from "@/lib/diary/progress";
+import { MAX_DAYS_WITHOUT_OK } from "@/lib/diary/restart";
 import { RichTextEditor } from "@/components/diary/fields/RichTextEditor";
 
 /** 固定メッセージ用のリッチテキスト入力欄（markdown 装飾・YouTube 埋め込み可）。 */
@@ -64,7 +66,6 @@ const TEMPLATES: { type: ComponentType; label: string; hint: string }[] = [
   { type: "RICH_TEXT", label: "フリー", hint: "自由記述（箇条書き・太字など）" },
   { type: "LABELED_TEXT", label: "ラベル付き", hint: "見出しに紐づく入力（例: Good / Bad）" },
   { type: "CHECKBOX_LIST", label: "チェックリスト", hint: "その日の項目を追加してチェック" },
-  { type: "HABIT", label: "目標日数つき", hint: "21・66・90日までチェックを積み上げる" },
   { type: "FIXED_MESSAGE", label: "固定メッセージ", hint: "毎日表示する自分宛のメッセージ" },
 ];
 const TYPE_LABEL: Record<ComponentType, string> = {
@@ -172,7 +173,6 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
   const [placeholder, setPlaceholder] = useState("");
   const [groups, setGroups] = useState("Good, Bad");
   const [fixedMsg, setFixedMsg] = useState("");
-  const [habits, setHabits] = useState<HabitItem[]>(() => [newHabit()]);
   // 追加成功後にリッチテキスト欄を作り直して空に戻すためのキー。
   const [createNonce, setCreateNonce] = useState(0);
 
@@ -233,13 +233,11 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
             type === "RICH_TEXT" || type === "CHECKBOX_LIST" ? placeholder : undefined,
           groups: type === "LABELED_TEXT" ? splitGroups(groups) : undefined,
           message: type === "FIXED_MESSAGE" ? fixedMsg : undefined,
-          habits: type === "HABIT" ? habits : undefined,
         }),
       "追加しました",
     );
     setName("");
     setFixedMsg("");
-    setHabits([newHabit()]);
     setCreateNonce((n) => n + 1);
   }
 
@@ -317,7 +315,6 @@ export function ComponentManager({ components }: { components: ComponentRow[] })
               editorKey={createNonce}
             />
           )}
-          {type === "HABIT" && <HabitsEditor value={habits} onChange={setHabits} />}
         </div>
         <button onClick={handleCreate} disabled={isPending} className={btnPrimary}>
           追加
@@ -357,9 +354,9 @@ function FixedRow({ name, children }: { name: string; children?: React.ReactNode
   );
 }
 
-const ABSTAIN_EXAMPLE: Record<AbstainKind, string> = {
-  do: "例: 起きたらすぐ10分走る",
-  dont: "例: 寝室にスマホを持ち込まない",
+const ABSTAIN_EXAMPLE: Record<AbstainKind, { cue: string; name: string }> = {
+  do: { cue: "いつ（例: 朝起きたら）", name: "例: 10分走る" },
+  dont: { cue: "いつ（例: 寝る前にスマホを触りたくなったら）", name: "例: 寝室に持ち込まない" },
 };
 
 /** 習慣（やること・やらないこと）を 1 行ずつ編集する。 */
@@ -372,23 +369,34 @@ function AbstainEditor({
 }) {
   const update = (id: string, patch: Partial<AbstainItem>) =>
     onChange(value.map((it) => (it.id === id ? { ...it, ...patch } : it)));
-  const add = (kind: AbstainKind) =>
-    onChange([...value, { id: crypto.randomUUID(), kind, name: "", since: todayKey() }]);
+  const add = (kind: AbstainKind) => {
+    const today = todayKey();
+    const item = { id: crypto.randomUUID(), kind, name: "", since: today, addedOn: today };
+    onChange([...value, item]);
+  };
+  // 身についた習慣は Review に記録として残し、ここでは扱わない。
+  const active = value.filter(isActive);
 
   return (
     <div className="flex flex-col gap-6 pb-3">
       {ABSTAIN_KINDS.map(({ kind, label }) => (
         <section key={kind} aria-label={label} className="flex flex-col gap-2">
           <h4 className="text-xs text-zinc-400">{label}</h4>
-          {value
+          {active
             .filter((it) => abstainKind(it) === kind)
             .map((it) => (
               <div key={it.id} className="flex items-start gap-2 pb-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <input
+                    value={it.cue ?? ""}
+                    onChange={(e) => update(it.id, { cue: e.target.value })}
+                    placeholder={ABSTAIN_EXAMPLE[kind].cue}
+                    className={inputCls}
+                  />
+                  <input
                     value={it.name}
                     onChange={(e) => update(it.id, { name: e.target.value })}
-                    placeholder={ABSTAIN_EXAMPLE[kind]}
+                    placeholder={ABSTAIN_EXAMPLE[kind].name}
                     className={inputCls}
                   />
                   <label className="flex items-center gap-2 text-xs text-zinc-500">
@@ -411,13 +419,16 @@ function AbstainEditor({
                 </button>
               </div>
             ))}
-          <button type="button" onClick={() => add(kind)} className="btn-quiet self-start">
-            {`＋ ${label}を追加`}
-          </button>
+          {active.length < MAX_ACTIVE_HABITS && (
+            <button type="button" onClick={() => add(kind)} className="btn-quiet self-start">
+              {`＋ ${label}を追加`}
+            </button>
+          )}
         </section>
       ))}
       <p className="text-xs leading-relaxed text-zinc-500">
-        日記が2日続けて未記入だと、すべての習慣の日数が1日目に戻ります。NG では戻りません。
+        同時に取り組めるのは、合わせて{MAX_ACTIVE_HABITS}つまでです。OK の日数を数え、{HABIT_GOAL}
+        日で身についたかを確かめます。2日続けて答えないか、{MAX_DAYS_WITHOUT_OK}日間 OK が無いと、0に戻ります。
       </p>
     </div>
   );
