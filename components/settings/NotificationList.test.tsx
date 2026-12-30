@@ -13,7 +13,7 @@ vi.mock("@/lib/notification/actions", () => actions);
 
 import { NotificationList } from "./NotificationList";
 
-const row = { id: "n1", message: "日記を書こう", time: "22:00", enabled: true };
+const row = { id: "n1", kind: "MESSAGE" as const, message: "日記を書こう", time: "22:00", enabled: true };
 const button = (name: string) => screen.getByRole("button", { name });
 
 beforeEach(() => {
@@ -49,6 +49,17 @@ describe("NotificationList", () => {
 
     expect(await screen.findByText("保存できません")).toBeInTheDocument();
     expect(screen.getByLabelText("文言")).toHaveValue("早く寝る");
+  });
+
+  it("未記入の知らせは、時刻とオン・オフだけを変えられる", async () => {
+    render(<NotificationList notifications={[{ ...row, kind: "MISSED_DAY", message: "未記入を知らせる" }]} />);
+
+    await userEvent.click(button("22:00 の通知を編集"));
+
+    expect(screen.getByLabelText("時刻")).toBeInTheDocument();
+    expect(screen.getByText("未記入を知らせる")).toBeInTheDocument();
+    expect(screen.queryByLabelText("文言")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "削除" })).not.toBeInTheDocument();
   });
 
   it("行を押すと編集できる（オフの通知はオフのまま）", async () => {

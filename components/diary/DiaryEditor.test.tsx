@@ -30,6 +30,7 @@ const component = (overrides: Partial<ResolvedComponent>): ResolvedComponent => 
 });
 
 const form: ResolvedForm = {
+  restart: null,
   components: [
     component({ componentId: "goal", name: "今日の目標", value: "<p>10km 走る</p>" }),
     component({

@@ -123,6 +123,8 @@ export type ResolvedComponent = {
 /** ある日付に対して解決されたフォーム全体（＝ユーザーの項目一覧） */
 export type ResolvedForm = {
   components: ResolvedComponent[];
+  /** この日の時点で、習慣の日数を最後に 1 日目へ戻した日（lib/diary/restart.ts） */
+  restart: string | null;
 };
 
 /** ある日の記入内容（componentId → 入力値）。 */
@@ -142,6 +144,8 @@ export type DiaryHomeData = {
   entryDates: string[];
   /** `${componentId}:${habitId}` → チェックした日付 key（全期間） */
   habitChecks: Record<string, string[]>;
+  /** 2 日続けて未記入だったため、習慣の日数が 1 日目に戻った日（古い順） */
+  restarts: string[];
   /** 読み込んだ期間の日付 key → 記入内容（未記入の日は null） */
   days: Record<string, DayData | null>;
 };

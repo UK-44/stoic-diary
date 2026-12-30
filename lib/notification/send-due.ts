@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { missedDayMessage } from "./missed-day";
 import { sendToUser } from "./push";
 import { nextOccurrence } from "./schedule";
 
@@ -20,7 +21,10 @@ export async function sendDueNotifications(now: Date): Promise<number> {
       });
       if (claimed.count === 0) return false;
       if (now.getTime() - n.nextSendAt.getTime() > MAX_DELAY_MS) return false;
-      return (await sendToUser(n.userId, n.message)) > 0;
+      const message =
+        n.kind === "MISSED_DAY" ? await missedDayMessage(n.userId, now) : n.message;
+      if (message === null) return false;
+      return (await sendToUser(n.userId, message)) > 0;
     }),
   );
   return results.filter(Boolean).length;

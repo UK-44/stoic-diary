@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { prisma, sendToUser } = vi.hoisted(() => ({
+const { prisma, sendToUser, missedDayMessage } = vi.hoisted(() => ({
   prisma: { notification: { findMany: vi.fn(), updateMany: vi.fn() } },
   sendToUser: vi.fn(),
+  missedDayMessage: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({ prisma }));
 vi.mock("./push", () => ({ sendToUser }));
+vi.mock("./missed-day", () => ({ missedDayMessage }));
 
 import { sendDueNotifications } from "./send-due";
 
@@ -14,6 +16,7 @@ const now = new Date("2026-12-26T13:00:01Z"); // JST 22:00:01
 const due = (overrides = {}) => ({
   id: "n1",
   userId: "user-1",
+  kind: "MESSAGE",
   message: "日記を書こう",
   time: "22:00",
   nextSendAt: new Date("2026-12-26T13:00:00Z"),
@@ -51,6 +54,18 @@ describe("sendDueNotifications", () => {
 
     expect(await sendDueNotifications(now)).toBe(0);
     expect(sendToUser).not.toHaveBeenCalled();
+  });
+
+  it("未記入の知らせは、必要なときだけその場で作った文言を送る", async () => {
+    prisma.notification.findMany.mockResolvedValue([due({ kind: "MISSED_DAY" })]);
+
+    missedDayMessage.mockResolvedValueOnce(null);
+    expect(await sendDueNotifications(now)).toBe(0);
+    expect(sendToUser).not.toHaveBeenCalled();
+
+    missedDayMessage.mockResolvedValueOnce("5日目が戻ります");
+    expect(await sendDueNotifications(now)).toBe(1);
+    expect(sendToUser).toHaveBeenCalledWith("user-1", "5日目が戻ります");
   });
 
   it("30 分より遅れた通知は送らず、次回へ回す", async () => {

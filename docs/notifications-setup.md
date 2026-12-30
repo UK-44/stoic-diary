@@ -65,4 +65,6 @@ select status, return_message, start_time from cron.job_run_details order by sta
 select status_code, content, created from net._http_response order by created desc limit 5;  -- 401 なら CRON_SECRET の不一致
 ```
 
+「前の日が未記入のとき…」の通知は、昨日も今日も未記入のときだけ届く。
+
 30 分以上遅れた通知は送らず、次の日に回す。止めるときは `select cron.unschedule('stoic-diary-notifications');`。

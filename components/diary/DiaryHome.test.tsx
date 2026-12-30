@@ -27,6 +27,7 @@ const payload = (overrides: Partial<DiaryHomeData> = {}): DiaryHomeData => ({
   components: [{ componentId: "c1", key: "memo", name: "メモ", type: "RICH_TEXT", config: {} }],
   entryDates: ["2026-09-21", "2026-09-24"],
   habitChecks: {},
+  restarts: [],
   days: {
     "2026-09-21": day("月曜", 4),
     "2026-09-22": null,

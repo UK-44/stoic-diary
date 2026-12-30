@@ -416,6 +416,9 @@ function AbstainEditor({
           </button>
         </section>
       ))}
+      <p className="text-xs leading-relaxed text-zinc-500">
+        日記が2日続けて未記入だと、すべての習慣の日数が1日目に戻ります。NG では戻りません。
+      </p>
     </div>
   );
 }

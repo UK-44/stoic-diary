@@ -17,7 +17,7 @@ const resolve = (
   components: Component[],
   days: Record<string, DayData | null> = {},
   habitChecks: Record<string, string[]> = {},
-) => resolveForm({ components, habitChecks }, days, "2026-09-24").components;
+) => resolveForm({ components, habitChecks, restarts: [] }, days, "2026-09-24").components;
 
 describe("resolveForm", () => {
   it("その日の値を項目に紐づけ、値の無い項目は null にする", () => {

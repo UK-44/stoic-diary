@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { dayCount } from "@/lib/date";
+import { countFrom } from "@/lib/diary/restart";
 import {
   ABSTAIN_KINDS,
   abstainKind,
@@ -12,6 +13,8 @@ import { WrappingInput } from "./WrappingInput";
 
 type Props = {
   dateKey: string;
+  /** 2 日続けて未記入だったため、日数を 1 日目に戻した日 */
+  restart: string | null;
   items: AbstainItem[];
   value: AbstainValue;
   onChange: (next: AbstainValue) => void;
@@ -22,7 +25,7 @@ type Props = {
  * いつからの約束かを添え、約束する前の日には出さない（その日に答えがあれば残す）。
  * 答えていないものは未回答のまま残す（守ったことにしない）。破った日はきっかけを書く。
  */
-export function AbstainField({ dateKey, items, value, onChange }: Props) {
+export function AbstainField({ dateKey, restart, items, value, onChange }: Props) {
   if (items.length === 0) {
     return (
       <Link href="/settings/diary" className="py-2 text-[15px] text-zinc-500 hover:text-zinc-300">
@@ -59,6 +62,7 @@ export function AbstainField({ dateKey, items, value, onChange }: Props) {
     <ul className="flex flex-col gap-3">
       {list.map((item) => {
         const current = value[item.id];
+        const from = countFrom(item.since, restart);
         return (
           <li key={item.id} aria-label={item.name} className="flex flex-col">
             <div className="flex items-start gap-1.5">
@@ -66,7 +70,8 @@ export function AbstainField({ dateKey, items, value, onChange }: Props) {
                 <p className="text-[15px] leading-7 wrap-anywhere">{item.name}</p>
                 <p className="text-xs leading-5 text-zinc-500">
                   {item.since.replaceAll("-", "/")} から
-                  {item.since <= dateKey && `・${dayCount(item.since, dateKey)}日目`}
+                  {item.since <= dateKey &&
+                    `・${from === item.since ? "" : "やり直し "}${dayCount(from, dateKey)}日目`}
                 </p>
               </div>
               {[true, false].map((kept) => (

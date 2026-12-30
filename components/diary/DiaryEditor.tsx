@@ -109,7 +109,7 @@ export function DiaryEditor({
         .filter((c) => !(c.key === "motto" && isRichTextEmpty(c.message ?? "")))
         .map((c) => (
           <Field key={c.componentId} label={c.name} componentKey={c.key}>
-            {renderComponent(c, dateKey, values[c.componentId], (next) =>
+            {renderComponent(c, { dateKey, restart: form.restart }, values[c.componentId], (next) =>
               setValue(c.componentId, next),
             )}
           </Field>
@@ -192,7 +192,7 @@ function Field({
 
 function renderComponent(
   c: ResolvedComponent,
-  dateKey: string,
+  day: { dateKey: string; restart: string | null },
   value: ComponentValue,
   onChange: (next: ComponentValue) => void,
 ) {
@@ -238,7 +238,7 @@ function renderComponent(
     case "ABSTAIN":
       return (
         <AbstainField
-          dateKey={dateKey}
+          {...day}
           items={(c.config as AbstainConfig).items ?? []}
           value={(value as AbstainValue) ?? {}}
           onChange={onChange}

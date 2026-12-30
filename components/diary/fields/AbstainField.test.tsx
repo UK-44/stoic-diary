@@ -7,9 +7,9 @@ const items = [
   { id: "sns", name: "SNS を見ない", since: "2026-12-28" },
   { id: "snack", name: "間食しない", since: "2026-12-30" },
 ];
-const renderField = (value: AbstainValue, list: AbstainItem[] = items, dateKey = "2026-12-30") => {
+const renderField = (value: AbstainValue, list: AbstainItem[] = items, dateKey = "2026-12-30", restart: string | null = null) => {
   const onChange = vi.fn();
-  render(<AbstainField dateKey={dateKey} items={list} value={value} onChange={onChange} />);
+  render(<AbstainField dateKey={dateKey} restart={restart} items={list} value={value} onChange={onChange} />);
   return onChange;
 };
 const button = (item: string, name: string) =>
@@ -36,6 +36,12 @@ describe("AbstainField", () => {
 
     expect(screen.getByText("2026/12/28 から・3日目")).toBeInTheDocument();
     expect(screen.getByText("2026/12/30 から・1日目")).toBeInTheDocument();
+  });
+
+  it("日数が戻ったら、約束した日は残したまま、やり直した日から数える", () => {
+    renderField({}, items, "2027-01-04", "2027-01-03");
+
+    expect(screen.getByText("2026/12/28 から・やり直し 2日目")).toBeInTheDocument();
   });
 
   it("約束する前の日には出さない", () => {

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { dateKeyToUtcDate, dateToKey, rangeKeys, todayKey } from "@/lib/date";
+import { findRestarts } from "./restart";
 import type { ComponentValue, DayData, DiaryHomeData, HabitValue } from "./types";
 
 /**
@@ -25,7 +26,7 @@ export async function loadDiaryHome(
     }),
     prisma.diaryEntry.findMany({
       where: { userId },
-      select: { id: true, date: true, rating: true },
+      select: { id: true, date: true, rating: true, createdAt: true },
     }),
     prisma.diaryEntryValue.findMany({
       where: { entry: { userId, date: range } },
@@ -71,6 +72,10 @@ export async function loadDiaryHome(
     })),
     entryDates: [...dateByEntryId.values()],
     habitChecks,
+    restarts: findRestarts(
+      entries.map((e) => ({ date: dateToKey(e.date), createdAt: e.createdAt })),
+      new Date(loadedAt),
+    ),
     days,
   };
 }

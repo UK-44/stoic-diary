@@ -80,7 +80,7 @@ describe("通知の追加・編集・削除", () => {
 
     const where = { id: "n1", userId: "user-1" };
     expect(prisma.notification.updateMany).toHaveBeenCalledWith({ where, data });
-    expect(prisma.notification.deleteMany).toHaveBeenCalledWith({ where });
+    expect(prisma.notification.deleteMany).toHaveBeenCalledWith({ where: { ...where, kind: "MESSAGE" } });
   });
 
   it("対象が無ければエラーを返す", async () => {

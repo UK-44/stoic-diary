@@ -37,7 +37,9 @@ export function NotificationList({ notifications }: { notifications: Notificatio
                 <Editor
                   initial={n}
                   onSubmit={(input) => updateNotification(n.id, input)}
-                  onDelete={() => deleteNotification(n.id)}
+                  // 未記入の知らせは文言が決まっていて、消さずにオフにする。
+                  fixedMessage={n.kind === "MISSED_DAY"}
+                  onDelete={n.kind === "MISSED_DAY" ? undefined : () => deleteNotification(n.id)}
                   onClose={() => setEditing(null)}
                 />
               ) : (
@@ -103,11 +105,13 @@ const FAILED: ActionResult = { ok: false, error: "保存に失敗しました" }
 
 function Editor({
   initial,
+  fixedMessage,
   onSubmit,
   onDelete,
   onClose,
 }: {
   initial: NotificationInput;
+  fixedMessage?: boolean;
   onSubmit: (input: NotificationInput) => Promise<ActionResult>;
   onDelete?: () => Promise<ActionResult>;
   onClose: () => void;
@@ -144,18 +148,22 @@ function Editor({
           className="field text-base text-zinc-100"
         />
       </label>
-      <label className="flex flex-col gap-1.5 text-xs text-zinc-500">
-        文言
-        <textarea
-          required
-          rows={2}
-          maxLength={MAX_MESSAGE_LENGTH}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="例: 今日の日記を書こう"
-          className="w-full field text-zinc-100"
-        />
-      </label>
+      {fixedMessage ? (
+        <p className="text-sm text-zinc-400">{message}</p>
+      ) : (
+        <label className="flex flex-col gap-1.5 text-xs text-zinc-500">
+          文言
+          <textarea
+            required
+            rows={2}
+            maxLength={MAX_MESSAGE_LENGTH}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="例: 今日の日記を書こう"
+            className="w-full field text-zinc-100"
+          />
+        </label>
+      )}
       {error && <p className="text-xs text-red-400">{error}</p>}
       <div className="flex items-center gap-3">
         <button

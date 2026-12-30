@@ -12,7 +12,7 @@ export default async function NotificationSettingsPage() {
   const notifications = await prisma.notification.findMany({
     where: { userId },
     orderBy: [{ time: "asc" }, { createdAt: "asc" }],
-    select: { id: true, message: true, time: true, enabled: true },
+    select: { id: true, kind: true, message: true, time: true, enabled: true },
   });
 
   return (

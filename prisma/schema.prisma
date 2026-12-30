@@ -26,6 +26,11 @@ enum PeriodType {
   MONTH
 }
 
+enum NotificationKind {
+  MESSAGE // 好きな文言を毎日送る
+  MISSED_DAY // 前の日の日記が未記入のときだけ、習慣の日数が戻る前に知らせる（lib/notification/missed-day.ts）
+}
+
 enum IdeaLabel {
   FAMILY
   WORK
@@ -127,6 +132,7 @@ model DiaryEntryValue {
 model Notification {
   id         String   @id @default(cuid())
   userId     String
+  kind       NotificationKind @default(MESSAGE)
   message    String
   time       String // 送信時刻 "HH:MM"（JST）
   enabled    Boolean  @default(true)

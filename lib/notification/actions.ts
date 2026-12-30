@@ -61,7 +61,7 @@ export async function updateNotification(
 
 export async function deleteNotification(id: string): Promise<ActionResult> {
   const userId = await requireUserId();
-  const { count } = await prisma.notification.deleteMany({ where: { id, userId } });
+  const { count } = await prisma.notification.deleteMany({ where: { id, userId, kind: "MESSAGE" } });
   if (count === 0) return { ok: false, error: "対象が見つかりません" };
   revalidatePath("/settings/notifications");
   return { ok: true };

@@ -1,4 +1,5 @@
 import { arrangeComponents, isRetired } from "./fixed";
+import { restartAsOf } from "./restart";
 import {
   HABIT_TARGET_DAYS,
   type DayData,
@@ -14,13 +15,14 @@ import {
  * フォーム＝固定の項目＋ユーザーが追加した項目に、その日の入力値と習慣の進捗を合わせたもの。
  */
 export function resolveForm(
-  data: Pick<DiaryHomeData, "components" | "habitChecks">,
+  data: Pick<DiaryHomeData, "components" | "habitChecks" | "restarts">,
   days: Record<string, DayData | null>,
   dateKey: string,
 ): ResolvedForm {
   const values = days[dateKey]?.values ?? {};
   const { fixed, custom } = arrangeComponents(data.components);
   return {
+    restart: restartAsOf(data.restarts, dateKey),
     components: [
       ...fixed.filter((c) => !isRetired(c.key) || values[c.componentId] != null),
       ...custom,

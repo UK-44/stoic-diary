@@ -2,14 +2,14 @@
 
 const TZ = "Asia/Tokyo";
 
-/** JST の「今日」を YYYY-MM-DD で返す */
-export function todayKey(): string {
+/** JST の「今日」（now の日付）を YYYY-MM-DD で返す */
+export function todayKey(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: TZ,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(now);
 }
 
 /** YYYY-MM-DD 文字列かどうか */

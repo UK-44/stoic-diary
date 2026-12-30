@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { FIXED_COMPONENTS } from "./fixed";
+import { nextOccurrence } from "@/lib/notification/schedule";
 import type { ComponentType } from "./types";
 
 // 新規ユーザーに最初から入れておく既定の項目（Notion「Daily」を再現）。
@@ -48,5 +49,15 @@ export async function ensureUserDefaults(userId: string): Promise<void> {
       config: c.config,
       order: c.order,
     })),
+  });
+  // 未記入の知らせ（既存ユーザーの分はマイグレーション 16 で作成済み）。
+  await prisma.notification.create({
+    data: {
+      userId,
+      kind: "MISSED_DAY",
+      message: "前の日が未記入のとき、習慣の日数が戻る前に知らせる",
+      time: "21:00",
+      nextSendAt: nextOccurrence("21:00", new Date()),
+    },
   });
 }
