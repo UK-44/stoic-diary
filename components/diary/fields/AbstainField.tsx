@@ -80,7 +80,7 @@ export function AbstainField({ dateKey, progress, items, value, onChange }: Prop
   };
 
   const renderList = (list: AbstainItem[]) => (
-    <ul className="flex flex-col gap-5">
+    <ul className="flex flex-col gap-6.5">
       {list.map((item) => {
         const current = value[item.id];
         const noteOpen = current && (openNotes[item.id] || !!current.note);
@@ -159,7 +159,7 @@ export function AbstainField({ dateKey, progress, items, value, onChange }: Prop
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       {ABSTAIN_KINDS.map(({ kind, label }) => {
         const list = active.filter((item) => abstainKind(item) === kind);
         if (list.length === 0) return null;

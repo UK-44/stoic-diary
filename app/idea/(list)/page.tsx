@@ -55,7 +55,7 @@ export default async function IdeaPage() {
       <Link
         href="/idea/new"
         aria-label="アイデアを追加"
-        className="fixed bottom-20 right-5 z-20 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 text-2xl text-zinc-950 transition-colors hover:bg-zinc-50 md:bottom-8 md:right-8"
+        className="fixed bottom-22 right-5 z-20 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 text-2xl text-zinc-950 transition-colors hover:bg-zinc-50 md:bottom-8 md:right-8"
       >
         +
       </Link>
