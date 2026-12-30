@@ -124,12 +124,12 @@ describe("normalizeValue", () => {
     expect(
       normalizeValue(
         "ABSTAIN",
-        { a: { name: "SNS", kept: false }, b: { name: "酒" }, c: null, d: { kind: "do", name: "走る", kept: true } },
+        { a: { name: "SNS", kept: false }, b: { name: "酒" }, c: null, d: { kind: "do", name: "走る", kept: true, note: "軽かった" } },
         {},
       ),
     ).toEqual({
       a: { kind: "dont", name: "SNS", kept: false, trigger: "" },
-      d: { kind: "do", name: "走る", kept: true, trigger: "" },
+      d: { kind: "do", name: "走る", kept: true, trigger: "", note: "軽かった" },
     });
   });
 
@@ -175,13 +175,16 @@ describe("valueToPlainText", () => {
     expect(valueToPlainText({ mind: empty, skill: empty, body: empty })).toBe("");
   });
 
-  it("やらないことは、破ったものときっかけだけを出す", () => {
+  it("習慣は、破ったものと、メモのあるものだけを出す", () => {
     expect(
       valueToPlainText({
         a: { name: "SNS", kept: false, trigger: "寝る前に暇だった" },
         b: { name: "間食", kept: true, trigger: "" },
       }),
     ).toBe("NG: SNS 寝る前に暇だった");
+    expect(
+      valueToPlainText({ b: { name: "間食", kept: true, trigger: "", note: "水を飲んだ" } }),
+    ).toBe("OK: 間食 水を飲んだ");
   });
 
   it("習慣の値はテキストにしない", () => {

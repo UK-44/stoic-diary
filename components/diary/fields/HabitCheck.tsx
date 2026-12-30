@@ -18,7 +18,7 @@ export function HabitCheck({ itemId, count }: { itemId: string; count: number })
 
   return (
     <div className="field mt-2 flex flex-col gap-3 py-4">
-      <p className="text-[15px] leading-7">{count}日。考えなくてもできるようになったか？</p>
+      <p className="text-[15px] leading-7">{count}日目。考えなくてもできるようになったか？</p>
       <div className="flex gap-2">
         <button type="button" disabled={isPending} onClick={() => answer("formed")} className="btn">
           はい

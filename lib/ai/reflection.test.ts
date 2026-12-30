@@ -51,11 +51,11 @@ describe("buildDailyPrompt", () => {
   it("習慣は、やること・やらないことごとに、守った/破ったときっかけを書き出す", () => {
     const value = {
       a: { name: "SNS", kept: false, trigger: "寝る前に暇だった" },
-      b: { kind: "do" as const, name: "走る", kept: true, trigger: "" },
+      b: { kind: "do" as const, name: "走る", kept: true, trigger: "", note: "軽かった" },
     };
 
     expect(buildDailyPrompt({ ...base, items: [{ name: "習慣", value }] })).toContain(
-      "【習慣】\n＜やること＞\n- [守った] 走る\n＜やらないこと＞\n- [破った] SNS（きっかけ: 寝る前に暇だった）",
+      "【習慣】\n＜やること＞\n- [守った] 走る（メモ: 軽かった）\n＜やらないこと＞\n- [破った] SNS（きっかけ: 寝る前に暇だった）",
     );
   });
 

@@ -59,10 +59,10 @@ describe("AbstainField", () => {
     });
 
     expect(screen.getByRole("listitem", { name: "SNS を見ない" })).toHaveTextContent(
-      "23日連続1日2026/12/28 から",
+      "23日目 (連続1日)2026/12/28 から",
     );
     expect(screen.getByRole("listitem", { name: "間食しない" })).toHaveTextContent(
-      "1日連続1日2026/12/30 から・やり直し",
+      "1日目 (連続1日)2026/12/30 から・やり直し",
     );
   });
 
@@ -95,14 +95,14 @@ describe("AbstainField", () => {
     expect(screen.queryByText("SNS を見ない")).not.toBeInTheDocument();
   });
 
-  it("答えを取り消して付け直しても、最初に答えた時刻を保つ", () => {
+  it("答えを取り消して付け直しても、書いたメモと最初に答えた時刻を保つ", () => {
     const at = "2026-12-30T12:00:00.000Z";
     const onChange = vi.fn();
     const props = { dateKey: "2026-12-30", progress: {}, items, onChange };
     const { rerender } = render(
       <AbstainField
         {...props}
-        value={{ sns: { name: "SNS を見ない", kept: true, trigger: "", at } }}
+        value={{ sns: { name: "SNS を見ない", kept: true, trigger: "", note: "楽だった", at } }}
       />,
     );
     fireEvent.click(button("SNS を見ない", "OK"));
@@ -110,7 +110,7 @@ describe("AbstainField", () => {
     fireEvent.click(button("SNS を見ない", "NG"));
 
     expect(onChange).toHaveBeenLastCalledWith({
-      sns: expect.objectContaining({ kept: false, at }),
+      sns: expect.objectContaining({ kept: false, note: "楽だった", at }),
     });
   });
 
@@ -156,6 +156,32 @@ describe("AbstainField", () => {
     fireEvent.click(button("SNS を見ない", "OK"));
 
     expect(onChange).toHaveBeenCalledWith({});
+  });
+
+  it("答えた習慣には、任意で振り返りメモを残せる", () => {
+    const kept = { name: "SNS を見ない", kept: true, trigger: "" };
+    const onChange = renderField({ sns: kept });
+
+    expect(screen.queryByPlaceholderText("振り返りメモ")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "間食しない のメモを書く" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "SNS を見ない のメモを書く" }));
+    fireEvent.change(screen.getByPlaceholderText("振り返りメモ"), {
+      target: { value: "楽だった" },
+    });
+
+    expect(onChange).toHaveBeenCalledWith({ sns: { ...kept, note: "楽だった" } });
+  });
+
+  it("メモを空にすると、メモだけを消す", () => {
+    const kept = { name: "SNS を見ない", kept: true, trigger: "" };
+    const onChange = renderField({ sns: { ...kept, note: "楽" } });
+
+    fireEvent.change(screen.getByPlaceholderText("振り返りメモ"), { target: { value: "" } });
+
+    expect(onChange).toHaveBeenCalledWith({ sns: kept });
+    expect(onChange.mock.calls[0][0].sns).not.toHaveProperty("note");
   });
 
   it("破ったときだけ、きっかけを書ける", () => {

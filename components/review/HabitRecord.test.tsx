@@ -30,7 +30,7 @@ describe("HabitRecord", () => {
       "2027/01/02 NG",
       "2027/01/03 未回答",
     ]);
-    expect(screen.getByRole("listitem")).toHaveTextContent("1日連続0日");
+    expect(screen.getByRole("listitem")).toHaveTextContent("1日目(連続0日)");
   });
 
   it("登録前から続けている日も、区別してマスに出す", () => {

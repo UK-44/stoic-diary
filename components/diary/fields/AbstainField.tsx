@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { HABIT_GOAL } from "@/lib/diary/progress";
 import {
   ABSTAIN_KINDS,
@@ -26,10 +26,12 @@ type Props = {
  * 習慣。決めた「やること」「やらないこと」を毎日並べ、1 つずつ「OK（守った）/ NG（破った）」で答える。
  * いつからの約束かと、OK の日数・連続日数・66 日までの進捗を添え、約束する前と身についた後の日には出さない（その日に答えがあれば残す）。
  * 答えていないものは未回答のまま残す（守ったことにしない）。破った日はきっかけを書く。
+ * 答えた習慣には、任意で振り返りメモを残せる。
  */
 export function AbstainField({ dateKey, progress, items, value, onChange }: Props) {
-  // 答えを取り消して付け直しても、最初に答えた時刻を保つ（0 に戻るかの判定に使う）。
-  const firstAnsweredAt = useRef<Record<string, string>>({});
+  // 答えを取り消して付け直しても、書いた文と、最初に答えた時刻（0 に戻るかの判定に使う）を保つ。
+  const removed = useRef<AbstainValue>({});
+  const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
 
   if (items.filter((item) => !item.formedOn).length === 0) {
     return (
@@ -49,30 +51,39 @@ export function AbstainField({ dateKey, progress, items, value, onChange }: Prop
 
   const answer = (item: AbstainItem, kept: boolean) => {
     const current = value[item.id];
-    const at = current?.at ?? firstAnsweredAt.current[item.id] ?? new Date().toISOString();
-    firstAnsweredAt.current[item.id] = at;
     if (current?.kept === kept) {
+      removed.current[item.id] = current;
       const next = { ...value };
       delete next[item.id];
       onChange(next);
       return;
     }
+    const base = current ?? removed.current[item.id];
     onChange({
       ...value,
       [item.id]: {
+        ...base,
         kind: abstainKind(item),
         name: item.name,
         kept,
-        trigger: current?.trigger ?? "",
-        at,
+        trigger: base?.trigger ?? "",
+        at: base?.at ?? new Date().toISOString(),
       },
     });
+  };
+
+  const writeNote = (id: string, note: string) => {
+    setOpenNotes((prev) => ({ ...prev, [id]: true })); // 空にしても、書いている間は欄を閉じない
+    const next = { ...value[id], note };
+    if (note === "") delete (next as { note?: string }).note; // 保存後の形と揃える
+    onChange({ ...value, [id]: next });
   };
 
   const renderList = (list: AbstainItem[]) => (
     <ul className="flex flex-col gap-5">
       {list.map((item) => {
         const current = value[item.id];
+        const noteOpen = current && (openNotes[item.id] || !!current.note);
         const { count, streak, restarted, ask } = progress[item.id] ?? { count: 0, streak: 0 };
         return (
           <li key={item.id} aria-label={item.name} className="flex flex-col">
@@ -94,11 +105,22 @@ export function AbstainField({ dateKey, progress, items, value, onChange }: Prop
               ))}
             </div>
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2.5 text-sm leading-6 tabular-nums text-zinc-300">
-              <span>{count}日</span>
-              <span>連続{streak}日</span>
-              <span className="ml-auto text-xs text-zinc-500">
+              <span>
+                {count}日目 (連続{streak}日)
+              </span>
+              <span className="flex-1 whitespace-nowrap text-right text-xs text-zinc-500">
                 {item.since.replaceAll("-", "/")} から{restarted && "・やり直し"}
               </span>
+              {current && !noteOpen && (
+                <button
+                  type="button"
+                  aria-label={`${item.name} のメモを書く`}
+                  onClick={() => setOpenNotes((prev) => ({ ...prev, [item.id]: true }))}
+                  className="-my-2 -mr-2 ml-auto p-2 text-xs text-zinc-300"
+                >
+                  ＋ メモ
+                </button>
+              )}
             </p>
             <div
               role="progressbar"
@@ -117,6 +139,15 @@ export function AbstainField({ dateKey, progress, items, value, onChange }: Prop
                 value={current.trigger}
                 placeholder="何がきっかけだったか？"
                 onChange={(trigger) => onChange({ ...value, [item.id]: { ...current, trigger } })}
+                className="field mt-2 py-0"
+              />
+            )}
+            {noteOpen && (
+              <WrappingInput
+                value={current.note ?? ""}
+                placeholder="振り返りメモ"
+                autoFocus={!current.note}
+                onChange={(note) => writeNote(item.id, note)}
                 className="field mt-2 py-0"
               />
             )}

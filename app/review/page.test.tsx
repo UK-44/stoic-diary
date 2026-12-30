@@ -222,7 +222,7 @@ describe("Review ページ（サマリー・日記一覧）", () => {
 
 describe("Review ページ（習慣の全記録）", () => {
   const habit = (id: string, name: string, o = {}) => ({ id, name, since: "2026-12-30", ...o });
-  const answer = (kept: boolean, trigger = "") => ({ name: "x", kept, trigger });
+  const answer = (kept: boolean, trigger = "") => ({ name: "x", kept, trigger, note: kept ? "" : "次は本を開く" });
 
   it("取り組み中と身についた習慣を分けて残し、AI にも期間の結果を渡す", async () => {
     vi.setSystemTime(new Date("2027-01-02T03:00:00Z"));
@@ -233,6 +233,7 @@ describe("Review ページ（習慣の全記録）", () => {
         config: {
           items: [
             habit("sns", "SNS を見ない", { cue: "寝る前" }),
+            habit("read", "本を読む", { kind: "do" }),
             habit("run", "走る", { kind: "do", formedOn: "2026-12-31" }),
           ],
         },
@@ -248,12 +249,17 @@ describe("Review ページ（習慣の全記録）", () => {
     await renderReview();
 
     const active = within(section("習慣"));
-    expect(active.getByRole("listitem", { name: "SNS を見ない" })).toHaveTextContent("1日");
+    expect(active.getByRole("listitem", { name: "SNS を見ない" })).toHaveTextContent("1日目");
+    // Home と同じく、登録順によらず「やること」が先。
+    const names = active.getAllByRole("listitem").map((li) => li.getAttribute("aria-label"));
+    expect(names.filter(Boolean)).toEqual(["本を読む", "SNS を見ない"]);
+    expect(active.getByText("メモ 1件")).toBeInTheDocument();
+    expect(active.getByText("次は本を開く")).toBeInTheDocument();
     expect(active.queryByText("走る")).not.toBeInTheDocument();
     const formed = within(section("身についた習慣"));
     expect(formed.getByRole("listitem", { name: "走る" })).toHaveTextContent("2026/12/31 に身についた");
     expect(screen.getByTestId("ai-prompt")).toHaveTextContent(
-      "やらないこと「寝る前 → SNS を見ない」: 通算OK 1日 / この期間 守った1日・破った1日・未回答2日 破ったきっかけ: 暇だった",
+      "やらないこと「寝る前 → SNS を見ない」: 通算OK 1日 / この期間 守った1日・破った1日・未回答2日 破ったきっかけ: 暇だった メモ: 次は本を開く",
     );
   });
 });

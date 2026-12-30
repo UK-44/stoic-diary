@@ -17,7 +17,7 @@ import {
 import { RatingTrend } from "@/components/review/RatingTrend";
 import { PeriodReflection } from "@/components/review/PeriodReflection";
 import { AiReflectionButton } from "@/components/ai/AiReflectionButton";
-import { HabitRecord } from "@/components/review/HabitRecord";
+import { HabitRecord, type HabitNote } from "@/components/review/HabitRecord";
 import { buildPeriodPrompt } from "@/lib/ai/reflection";
 import {
   FIRST_TRACKED_DAY,
@@ -30,6 +30,7 @@ import {
   previewFromValues,
   HABIT_TARGET_DAYS,
   isAbstainValue,
+  sortByKind,
   type AbstainConfig,
   type HabitConfig,
   type HabitValue,
@@ -165,13 +166,23 @@ export default async function ReviewPage({
     }),
   );
   const now = new Date().getTime();
-  const records = habitComponents
-    .flatMap((c) => (c.config as AbstainConfig | null)?.items ?? [])
-    .map((item) => {
-      const own = answers[item.id] ?? {};
-      const { count, streak } = habitProgress(item, own, today, now);
-      return { item, answers: own, count, streak };
-    });
+  const notes: Record<string, HabitNote[]> = {};
+  for (const { entryId, value } of values) {
+    const date = answeredDates.get(entryId);
+    if (!date || !isAbstainValue(value)) continue;
+    for (const [id, a] of Object.entries(value)) {
+      const trigger = a.kept ? "" : a.trigger.trim();
+      const note = a.note?.trim() ?? "";
+      if (trigger || note) (notes[id] ??= []).push({ date, kept: a.kept, trigger, note });
+    }
+  }
+  const items = habitComponents.flatMap((c) => (c.config as AbstainConfig | null)?.items ?? []);
+  const records = sortByKind(items).map((item) => {
+    const own = answers[item.id] ?? {};
+    const { count, streak } = habitProgress(item, own, today, now);
+    const ownNotes = (notes[item.id] ?? []).sort((a, b) => (a.date < b.date ? 1 : -1)); // 新しい順
+    return { item, answers: own, count, streak, notes: ownNotes };
+  });
   const active = records.filter((r) => isActive(r.item));
   const formed = records.filter((r) => !isActive(r.item));
   const activeNames = new Set(active.map((r) => r.item.name));
@@ -209,16 +220,13 @@ export default async function ReviewPage({
       targetDays: h.targetDays,
       periodCount: h.periodCount,
     })),
-    promises: active.map(({ item, answers, count }) => ({
+    promises: active.map(({ item, answers, count, notes }) => ({
       kind: item.kind,
       name: item.cue ? `${item.cue} → ${item.name}` : item.name,
       count,
       days: days.filter((d) => d >= item.since && d <= today).map((d) => answers[d]?.kept ?? null),
-      triggers: entries
-        .flatMap((e) => e.values)
-        .flatMap(({ value }) => (isAbstainValue(value) && value[item.id] ? [value[item.id]] : []))
-        .filter((a) => !a.kept && a.trigger.trim() !== "")
-        .map((a) => a.trigger.trim()),
+      triggers: notes.flatMap((n) => (n.date >= from && n.date <= to && n.trigger ? [n.trigger] : [])),
+      notes: notes.flatMap((n) => (n.date >= from && n.date <= to && n.note ? [n.note] : [])),
     })),
     entries: entries.map((e) => ({
       date: dateToKey(e.date),

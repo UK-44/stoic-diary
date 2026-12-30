@@ -55,6 +55,9 @@ export const ABSTAIN_KINDS: { kind: AbstainKind; label: string }[] = [
 ];
 /** kind が無いものは、「やること」に対応する前に登録した「やらないこと」。 */
 export const abstainKind = (it: { kind?: AbstainKind }): AbstainKind => it.kind ?? "dont";
+/** 表示順は、どの画面でも「やること」→「やらないこと」、その中は登録順。 */
+export const sortByKind = <T extends { kind?: AbstainKind }>(items: T[]): T[] =>
+  ABSTAIN_KINDS.flatMap(({ kind }) => items.filter((it) => abstainKind(it) === kind));
 export type AbstainItem = {
   id: string; // 日をまたいで紐づけるための安定 ID
   kind?: AbstainKind;
@@ -90,7 +93,14 @@ export type ShingitaiValue = Record<ShingitaiKey, ShingitaiEntry>;
 /** id → その日の答え。未回答は持たない。後で項目を変えても読めるよう、名前も一緒に残す。 */
 export type AbstainValue = Record<
   string,
-  { kind?: AbstainKind; name: string; kept: boolean; trigger: string; at?: string /* 最初に答えた時刻（ISO） */ }
+  {
+    kind?: AbstainKind;
+    name: string;
+    kept: boolean;
+    trigger: string; // 破ったきっかけ
+    note?: string; // 任意の振り返りメモ
+    at?: string; // 最初に答えた時刻（ISO）
+  }
 >;
 export type ComponentValue =
   | RichTextValue
@@ -235,7 +245,7 @@ export function normalizeValue(
   if (type === "ABSTAIN") {
     const obj = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<
       string,
-      { kind?: unknown; name?: unknown; kept?: unknown; trigger?: unknown; at?: unknown } | null
+      Partial<Record<"kind" | "name" | "kept" | "trigger" | "note" | "at", unknown>> | null
     >;
     const out: AbstainValue = {};
     for (const [id, a] of Object.entries(obj)) {
@@ -245,6 +255,7 @@ export function normalizeValue(
         name: typeof a.name === "string" ? a.name : "",
         kept: a.kept,
         trigger: typeof a.trigger === "string" ? a.trigger : "",
+        ...(typeof a.note === "string" && a.note !== "" ? { note: a.note } : {}),
         ...(typeof a.at === "string" ? { at: a.at } : {}),
       };
     }
@@ -335,10 +346,14 @@ export function valueToPlainText(value: ComponentValue): string {
       .join(" ");
   }
   if (isAbstainValue(value)) {
-    // 守った日まで並べると検索やプレビューが埋まるため、破ったものだけを出す。
+    // 守った日まで並べると検索やプレビューが埋まるため、破ったものと、メモのあるものだけを出す。
     return Object.values(value)
-      .filter((a) => !a.kept)
-      .map((a) => `NG: ${a.name} ${a.trigger}`.trim())
+      .filter((a) => !a.kept || a.note)
+      .map((a) =>
+        [a.kept ? "OK:" : "NG:", a.name, a.kept ? "" : a.trigger, a.note]
+          .filter(Boolean)
+          .join(" "),
+      )
       .join(" ");
   }
   // HABIT: habitId → boolean のマップ。一覧プレビュー・検索には載せない。

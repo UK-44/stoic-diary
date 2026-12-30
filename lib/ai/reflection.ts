@@ -86,11 +86,11 @@ function abstainToText(value: AbstainValue): string {
   return ABSTAIN_KINDS.flatMap(({ kind, label }) => {
     const rows = Object.values(value)
       .filter((a) => abstainKind(a) === kind)
-      .map(({ name, kept, trigger }) =>
-        kept
-          ? `- [守った] ${name}`
-          : `- [破った] ${name}${trigger.trim() ? `（きっかけ: ${trigger.trim()}）` : ""}`,
-      );
+      .map(({ name, kept, trigger, note }) => {
+        const cause = !kept && trigger.trim() ? `（きっかけ: ${trigger.trim()}）` : "";
+        const memo = note?.trim() ? `（メモ: ${note.trim()}）` : "";
+        return `- [${kept ? "守った" : "破った"}] ${name}${cause}${memo}`;
+      });
     return rows.length > 0 ? [`＜${label}＞`, ...rows] : [];
   }).join("\n");
 }
@@ -210,6 +210,7 @@ export type PeriodPromise = {
   count: number; // 始めてからの OK の日数
   days: (boolean | null)[]; // OK / NG / 未回答
   triggers: string[]; // NG のきっかけ
+  notes: string[]; // 振り返りメモ
 };
 
 export type PeriodEntry = {
@@ -263,6 +264,7 @@ export function buildPeriodPrompt(args: Goals & {
         `- ${label}「${p.name}」: 通算OK ${p.count}日 / この期間 守った${times(true)}日・破った${times(false)}日・未回答${times(null)}日`,
       );
       if (p.triggers.length > 0) lines.push(`  破ったきっかけ: ${p.triggers.join(" / ")}`);
+      if (p.notes.length > 0) lines.push(`  メモ: ${p.notes.join(" / ")}`);
     }
   }
 

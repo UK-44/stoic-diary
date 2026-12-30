@@ -6,11 +6,15 @@ import { HABIT_GOAL, trackedFrom, type HabitAnswers } from "@/lib/diary/progress
 import { ABSTAIN_KINDS, abstainKind, type AbstainItem } from "@/lib/diary/types";
 import { answerHabitCheck } from "@/lib/settings/actions";
 
+export type HabitNote = { date: string; kept: boolean; trigger: string; note: string };
+
 type Props = {
   item: AbstainItem;
   answers: HabitAnswers;
   count: number;
   streak: number;
+  /** きっかけや振り返りメモを書いた日（新しい順） */
+  notes?: HabitNote[];
   today: string;
   /** 身についた習慣に、改めて取り組めるか */
   canRestart?: boolean;
@@ -19,7 +23,15 @@ type Props = {
 const slash = (key: string) => key.replaceAll("-", "/");
 
 /** 習慣 1 件の全記録。1 日を 1 マスで表し、身についた後も見返せる。 */
-export function HabitRecord({ item, answers, count, streak, today, canRestart }: Props) {
+export function HabitRecord({
+  item,
+  answers,
+  count,
+  streak,
+  notes = [],
+  today,
+  canRestart,
+}: Props) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const kind = ABSTAIN_KINDS.find((k) => k.kind === abstainKind(item))!;
@@ -46,9 +58,10 @@ export function HabitRecord({ item, answers, count, streak, today, canRestart }:
         </div>
         <div className="shrink-0 text-right tabular-nums text-zinc-400">
           <p className="text-sm">
-            <span className="text-xl text-zinc-50">{count}</span>日
+            <span className="text-xl text-zinc-50">{count}</span>
+            {item.formedOn ? "日" : "日目"}
           </p>
-          {!item.formedOn && <p className="text-xs leading-5">連続{streak}日</p>}
+          {!item.formedOn && <p className="text-xs leading-5">(連続{streak}日)</p>}
         </div>
       </div>
       <div className="flex flex-wrap gap-1">
@@ -83,6 +96,27 @@ export function HabitRecord({ item, answers, count, streak, today, canRestart }:
           </button>
         )}
       </div>
+      {notes.length > 0 && (
+        <details>
+          <summary className="cursor-pointer py-1 text-xs text-zinc-400">
+            メモ {notes.length}件
+          </summary>
+          <ul className="flex flex-col gap-3 pt-2">
+            {notes.map((n) => (
+              <li key={n.date}>
+                <p className="text-xs text-zinc-500">
+                  {slash(n.date)}{" "}
+                  <span className={n.kept ? "" : "text-red-400"}>{n.kept ? "OK" : "NG"}</span>
+                </p>
+                {n.trigger && (
+                  <p className="text-sm leading-6 wrap-anywhere">きっかけ: {n.trigger}</p>
+                )}
+                {n.note && <p className="text-sm leading-6 wrap-anywhere">{n.note}</p>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {error && <p className="text-xs text-red-400">{error}</p>}
     </li>
   );
