@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { useState } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 const { answerHabitCheck } = vi.hoisted(() => ({
   answerHabitCheck: vi.fn(async () => ({ ok: true })),
@@ -150,6 +151,39 @@ describe("AbstainField", () => {
       sns: kept,
       snack: { name: "間食しない", kept: false, trigger: "", at: expect.any(String) },
     });
+  });
+
+  it("答えるとその習慣だけが開いてメモを書け、答えを取り消すと閉じる", () => {
+    function Field() {
+      const [value, setValue] = useState<AbstainValue>({});
+      return (
+        <AbstainField
+          dateKey="2026-12-30"
+          progress={{}}
+          items={items}
+          value={value}
+          onChange={setValue}
+        />
+      );
+    }
+    render(<Field />);
+    const opened = () =>
+      screen
+        .getAllByRole("button", { name: /の詳細$/, expanded: true })
+        .map((b) => b.getAttribute("aria-label"));
+
+    fireEvent.click(button("SNS を見ない", "OK"));
+    expect(opened()).toEqual(["SNS を見ない の詳細"]);
+    expect(screen.getByPlaceholderText("振り返りメモ")).toBeInTheDocument();
+
+    fireEvent.click(button("間食しない", "NG"));
+    expect(opened()).toEqual(["間食しない の詳細"]);
+
+    fireEvent.click(button("間食しない", "OK"));
+    expect(opened()).toEqual(["間食しない の詳細"]);
+
+    fireEvent.click(button("間食しない", "OK"));
+    expect(screen.queryByPlaceholderText("振り返りメモ")).not.toBeInTheDocument();
   });
 
   it("同じ答えをもう一度押すと未回答に戻す", () => {

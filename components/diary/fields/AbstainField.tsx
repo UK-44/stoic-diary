@@ -18,8 +18,9 @@ type Props = {
 
 /**
  * 習慣。1 つずつ「OK（守った）/ NG（破った）」で答える。
- * 残っているものだけが目に入るよう、答えた習慣は 1 行に縮める。行の背景は 66 日までの進捗を表す。
+ * 答えた習慣は 1 行に縮める。行の背景は 66 日までの進捗を表す。
  * 行を押すと開き、連続日数・開始日・振り返りメモ・答えの変更が出る。
+ * 答えた直後はそのまま書けるよう開いておき、次の習慣に答えたら閉じる。
  * 答えていないものは未回答のまま残す（守ったことにしない）。破った日はきっかけを書く。
  */
 export function AbstainField({ dateKey, progress, items, value, onChange }: Props) {
@@ -44,14 +45,15 @@ export function AbstainField({ dateKey, progress, items, value, onChange }: Prop
 
   const answer = (item: AbstainItem, kept: boolean) => {
     const current = value[item.id];
-    setOpen((prev) => ({ ...prev, [item.id]: false }));
     if (current?.kept === kept) {
+      setOpen((prev) => ({ ...prev, [item.id]: false }));
       removed.current[item.id] = current;
       const next = { ...value };
       delete next[item.id];
       onChange(next);
       return;
     }
+    setOpen({ [item.id]: true });
     const base = current ?? removed.current[item.id];
     onChange({
       ...value,
