@@ -140,7 +140,6 @@ export type DayEvaluation = {
   score: number | null; // 1..5。心配な内容の日は点を付けない
   headline: string;
   review: string;
-  nextAction: string;
   evaluatedAt: string; // ISO
   stale: boolean; // 評価したあとに日記を書き直したか
 };

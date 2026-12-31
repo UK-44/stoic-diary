@@ -15,7 +15,7 @@ import { loadDiaryHome } from "./home-data";
 
 const utc = (key: string) => new Date(`${key}T00:00:00Z`);
 const at = (time: string) => new Date(`2026-09-21T${time}:00Z`);
-const evaluation = { score: 4, headline: "h", review: "r", nextAction: "n" };
+const evaluation = { score: 4, headline: "h", review: "r" };
 const load = () => loadDiaryHome("user-1", "2026-09-20", "2026-09-22");
 
 beforeEach(() => {

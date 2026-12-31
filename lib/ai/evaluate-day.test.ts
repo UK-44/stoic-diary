@@ -16,7 +16,7 @@ vi.mock("@/lib/diary/home-data", () => ({ loadDiaryHome }));
 import { evaluateDay } from "./evaluate-day";
 
 const fetchMock = vi.fn();
-const output = { review: " 講評 ", score: 4, headline: "一言", next_action: "早く寝る" };
+const output = { draft: "下書き", review: " 講評 ", score: 4, headline: "一言" };
 /** SDK の下の通信だけを差し替える（リクエストの形とエラーの種類は本物を通す）。 */
 const reply = (body: object, status = 200) =>
   fetchMock.mockImplementation(async () => Response.json(body, { status, headers: { "retry-after-ms": "1" } }));
@@ -76,7 +76,7 @@ describe("evaluateDay", () => {
     expect(request.messages[0].content).toContain("10km 走った");
     expect(request.messages[0].content).toContain('期限="2027-03-01"');
 
-    const evaluation = { score: 4, headline: "一言", review: "講評", nextAction: "早く寝る" };
+    const evaluation = { score: 4, headline: "一言", review: "講評" };
     expect(result).toEqual({
       ok: true,
       evaluation: { ...evaluation, evaluatedAt: expect.any(String), stale: false },

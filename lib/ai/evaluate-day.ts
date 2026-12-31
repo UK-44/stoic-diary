@@ -92,9 +92,8 @@ export async function evaluateDay(userId: string, dateKey: string): Promise<Eval
       score: output.score,
       headline: output.headline.trim(),
       review: output.review.trim(),
-      nextAction: output.next_action.trim(),
     };
-    const row = { ...evaluation, model: MODEL, evaluatedAt };
+    const row = { ...evaluation, nextAction: "", model: MODEL, evaluatedAt };
     await prisma.dayEvaluation.upsert({
       where: { entryId: entry.id },
       update: row,

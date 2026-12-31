@@ -5,14 +5,11 @@ import { isAbstainValue, valueToPlainText, type ComponentValue } from "./types";
 /** 5 段階の基準（添字 = 点）。 */
 export const RUBRIC = [
   null,
-  { label: "流された", criterion: "ほとんど守れず、向き合った跡もない" },
-  { label: "甘い", criterion: "守れたのは半分未満、または言い訳で済ませている" },
-  { label: "及第", criterion: "半分以上は守ったが、流された場面がある" },
-  { label: "良い", criterion: "約8割以上を守り、破ったものは原因と向き合っている" },
-  {
-    label: "最高傑作",
-    criterion: "習慣をすべて守り、目標に近づく行動か、次に活きる気づきが具体的にある",
-  },
+  { label: "流された", criterion: "大事なことをやらず、気にもしていない" },
+  { label: "甘い", criterion: "大事なことをやっていない。または、言い訳で済ませている" },
+  { label: "及第", criterion: "大事なことはやったが、流された場面がある" },
+  { label: "良い", criterion: "大事なことをやった。失敗は軽く、原因まで考えている" },
+  { label: "最高傑作", criterion: "大事なことを、難しい場面でもやった。目立った失敗がない" },
 ] as const;
 export const MAX_SCORE = RUBRIC.length - 1;
 export const scoreLabel = (score: number) => RUBRIC[score]?.label ?? "";

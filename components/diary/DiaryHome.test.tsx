@@ -27,7 +27,6 @@ const evaluation = (overrides: Partial<DayEvaluation> = {}): DayEvaluation => ({
   score: 4,
   headline: "崩れかけて、戻した日。",
   review: "講評の本文",
-  nextAction: "21時に充電器を居間へ置く",
   evaluatedAt: "2026-09-24T12:00:00.000Z",
   stale: false,
   ...overrides,
@@ -303,7 +302,6 @@ describe("DiaryHome（AI 評価）", () => {
     await renderHome("", payload({ days: { "2026-09-24": day("木曜", evaluation()) } }));
 
     expect(card()).toHaveTextContent("4良い");
-    expect(card()).toHaveTextContent("21時に充電器を居間へ置く");
     const text = document.body.textContent!;
     expect(text.indexOf("崩れかけて")).toBeLessThan(text.indexOf("目指す姿"));
 

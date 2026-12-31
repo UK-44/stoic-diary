@@ -86,7 +86,7 @@ DiaryEntry ── DiaryEntryValue        (ある日の記録 = コア項目 + �
 ### DayEvaluation（AI によるその日の評価）
 
 - エントリと 1:1。評価し直すと上書きする。
-- `score`（1〜5。心配な内容の日は点を付けず null）、`headline`（一言）、`review`（講評）、`nextAction`（明日やること）、`evaluatedAt`。
+- `score`（1〜5。心配な内容の日は点を付けず null）、`headline`（一言）、`review`（講評）、`evaluatedAt`。`nextAction` は以前の「明日やること」で、いまは空にする（どうするかは本人が決める）。
 - `DiaryEntry.updatedAt` が `evaluatedAt` より後なら「評価のあとに変更あり」と出す。
 - 基準は `lib/diary/evaluation.ts`、AI への指示は `lib/ai/evaluation.ts`。
 

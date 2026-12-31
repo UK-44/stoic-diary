@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RUBRIC } from "@/lib/diary/evaluation";
 import type { DayData, ResolvedComponent } from "@/lib/diary/types";
 import { buildEvaluationInput, EVALUATION_SYSTEM, EvaluationSchema } from "./evaluation";
 
@@ -97,12 +98,11 @@ describe("buildEvaluationInput", () => {
     expect(text).toContain("【心技体】\n＜技＞\n- [済] 設計");
   });
 
-  it("直近 7 日の結果と、前日の一手を渡す（当日と 8 日前は含めない）", () => {
+  it("直近 7 日の結果を渡す（当日と 8 日前は含めない）", () => {
     const evaluation = {
       score: 3,
       headline: "h",
       review: "r",
-      nextAction: "21時に充電器を居間へ置く",
       evaluatedAt: "",
       stale: false,
     };
@@ -119,22 +119,77 @@ describe("buildEvaluationInput", () => {
     });
     const ng = "OK 1・NG 1 / NG: SNS を見ない（きっかけ: 寝る前に暇だった）";
     expect(block(text, "直近7日")).toBe(`2026-09-17（木） ${ng}\n2026-09-23（水） 評価3 / ${ng}`);
-    expect(block(text, "昨日の一手")).toBe("21時に充電器を居間へ置く");
+    expect(block(text, "最近の講評")).toBe("2026-09-23（水） h\nr");
+  });
+
+  it("直近の日は、メモ（長ければ途中まで）も渡し、点なしの日の講評は渡さない", () => {
+    const evaluation = {
+      score: null,
+      headline: "h",
+      review: "r",
+      evaluatedAt: "",
+      stale: false,
+    };
+    const text = buildEvaluationInput({
+      ...base,
+      days: {
+        "2026-09-21": { values: { c: "<p>眠い</p><p>早く寝る</p>" }, evaluation },
+        "2026-09-22": { values: { c: `<p>${"あ".repeat(201)}</p>` }, evaluation: null },
+      },
+    });
+    expect(block(text, "直近7日")).toBe(
+      [
+        "2026-09-21（月） メモ: 眠い 早く寝る",
+        `2026-09-22（火） メモ: ${"あ".repeat(200)}…`,
+      ].join("\n"),
+    );
+    expect(text).not.toContain("最近の講評");
+  });
+
+  it("最近の講評は、新しいほうから 3 日分だけ渡す", () => {
+    const reviewed = (n: number): DayData => ({
+      values: {},
+      evaluation: { score: 3, headline: `h${n}`, review: `r${n}`, evaluatedAt: "", stale: false },
+    });
+    const days = Object.fromEntries([18, 19, 21, 23].map((d) => [`2026-09-${d}`, reviewed(d)]));
+    expect(block(buildEvaluationInput({ ...base, days }), "最近の講評")).toBe(
+      "2026-09-19（土） h19\nr19\n\n2026-09-21（月） h21\nr21\n\n2026-09-23（水） h23\nr23",
+    );
+  });
+
+  it("今日 NG の習慣は、直近でも NG だった日数と、連続かどうかを渡す", () => {
+    const day = (kept: boolean): DayData => ({
+      values: { ab: { sns: { name: "SNS を見ない", kept, trigger: "" } } },
+      evaluation: null,
+    });
+    const components = [{ ...habits, componentId: "ab" }];
+    const line = (days: Record<string, DayData | null>) =>
+      block(buildEvaluationInput({ ...base, components, days }), "今日の記録")!.split("\n")[2];
+
+    const ng = "- [NG] SNS を見ない（きっかけ: 寝る前に暇だった）";
+    expect(line({ "2026-09-23": day(true) })).toBe(ng);
+    expect(line({ "2026-09-21": day(false), "2026-09-22": day(false), "2026-09-23": day(true) })).toBe(
+      `${ng}（今日を含む8日間でNG 3日、前日は守れた）`,
+    );
+    const all = Object.fromEntries([17, 18, 19, 20, 21, 22, 23].map((d) => [`2026-09-${d}`, day(false)]));
+    expect(line(all)).toBe(`${ng}（今日を含む8日間でNG 8日、今日まで連続8日）`);
+    // 前日が未記入なら、守れたとも連続とも書かない。
+    expect(line({ "2026-09-22": day(false) })).toBe(`${ng}（今日を含む8日間でNG 2日）`);
   });
 
   it("前日の評価や直近の記録が無ければ、その欄を書かない", () => {
-    expect(buildEvaluationInput(base)).not.toMatch(/直近7日|昨日の一手/);
+    expect(buildEvaluationInput(base)).not.toMatch(/直近7日|最近の講評/);
   });
 });
 
 it("指示には 5 段階すべての基準がある", () => {
-  for (const label of ["1 流された:", "2 甘い:", "3 及第:", "4 良い:", "5 最高傑作:"]) {
-    expect(EVALUATION_SYSTEM).toContain(label);
+  for (const n of [1, 2, 3, 4, 5]) {
+    expect(EVALUATION_SYSTEM).toContain(`\n${n} ${RUBRIC[n]!.criterion}\n`);
   }
 });
 
 it("点は 1〜5 の整数か、点なしだけを受け付ける", () => {
-  const output = { review: "r", headline: "h", next_action: "n" };
+  const output = { draft: "d", review: "r", headline: "h" };
   const valid = (score: number | null) => EvaluationSchema.safeParse({ ...output, score }).success;
   expect([0, 1, 2.5, 5, 6, null].map(valid)).toEqual([false, true, false, true, false, true]);
 });

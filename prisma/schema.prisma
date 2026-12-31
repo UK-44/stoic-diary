@@ -137,7 +137,7 @@ model DayEvaluation {
   score       Int? // 1..5。心配な内容の日は点を付けない（lib/diary/evaluation.ts の RUBRIC）
   headline    String // その日を言い表す一文
   review      String // 講評
-  nextAction  String // 明日やること
+  nextAction  String // 以前の「明日やること」。いまは空（どうするかは本人が決める）
   model       String
   evaluatedAt DateTime // 評価に使った記録を読んだ時刻。日記の updatedAt がこれより後なら書き直されている
   entry       DiaryEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)

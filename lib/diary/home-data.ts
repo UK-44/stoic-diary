@@ -43,7 +43,6 @@ export async function loadDiaryHome(
         score: true,
         headline: true,
         review: true,
-        nextAction: true,
         evaluatedAt: true,
       },
     }),
