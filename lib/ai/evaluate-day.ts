@@ -24,6 +24,16 @@ export type EvaluateResult =
 const fail = (error: string): EvaluateResult => ({ ok: false, error });
 const RETRY = "評価できませんでした。もう一度押してください。";
 
+/** SDK の parse は、途中で止められた回答で例外になり理由も料金も分からなくなるので、自分で読む。 */
+function parseOutput(response: Anthropic.Message) {
+  const text = response.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  try {
+    return EvaluationSchema.parse(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
 /** その日の記録を AI に評価させて保存する。失敗したときは、前の評価をそのまま残す。 */
 export async function evaluateDay(userId: string, dateKey: string): Promise<EvaluateResult> {
   if (!process.env.ANTHROPIC_API_KEY) {
@@ -71,7 +81,7 @@ export async function evaluateDay(userId: string, dateKey: string): Promise<Eval
 
   try {
     const client = new Anthropic({ maxRetries: MAX_RETRIES, timeout: TIMEOUT_MS });
-    const response = await client.messages.parse({
+    const response = await client.messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
       system: EVALUATION_SYSTEM,
@@ -80,9 +90,13 @@ export async function evaluateDay(userId: string, dateKey: string): Promise<Eval
     });
     await settleUsage(usageId, response.usage.input_tokens, response.usage.output_tokens);
 
-    const output = response.parsed_output;
-    if (response.stop_reason !== "end_turn" || !output) {
-      console.error("evaluateDay: 使える回答がない", response.stop_reason);
+    const output = response.stop_reason === "end_turn" ? parseOutput(response) : null;
+    if (!output) {
+      console.error(
+        "evaluateDay: 使える回答がない",
+        response.stop_reason,
+        response.stop_details?.category,
+      );
       return fail(
         response.stop_reason === "refusal" ? "この日の内容は、AI が評価を控えました。" : RETRY,
       );

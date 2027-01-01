@@ -189,7 +189,7 @@ it("指示には 5 段階すべての基準がある", () => {
 });
 
 it("点は 1〜5 の整数か、点なしだけを受け付ける", () => {
-  const output = { draft: "d", review: "r", headline: "h" };
+  const output = { review: "r", headline: "h" };
   const valid = (score: number | null) => EvaluationSchema.safeParse({ ...output, score }).success;
   expect([0, 1, 2.5, 5, 6, null].map(valid)).toEqual([false, true, false, true, false, true]);
 });

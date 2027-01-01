@@ -16,7 +16,7 @@ vi.mock("@/lib/diary/home-data", () => ({ loadDiaryHome }));
 import { evaluateDay } from "./evaluate-day";
 
 const fetchMock = vi.fn();
-const output = { draft: "下書き", review: " 講評 ", score: 4, headline: "一言" };
+const output = { review: " 講評 ", score: 4, headline: "一言" };
 /** SDK の下の通信だけを差し替える（リクエストの形とエラーの種類は本物を通す）。 */
 const reply = (body: object, status = 200) =>
   fetchMock.mockImplementation(async () => Response.json(body, { status, headers: { "retry-after-ms": "1" } }));
@@ -162,6 +162,11 @@ describe("evaluateDay", () => {
 
   it.each([
     ["AI が断った", { stop_reason: "refusal", content: [] }, "控えました"],
+    [
+      "書いている途中で AI が断った",
+      { stop_reason: "refusal", content: [{ type: "text", text: '{"review": "途中' }] },
+      "控えました",
+    ],
     ["途中で切れた", { stop_reason: "max_tokens", content: [] }, "もう一度"],
     ["形が違う", { content: [{ type: "text", text: '{"score": 9}' }] }, "もう一度"],
   ])("%sときは、前の評価を残す", async (_, o, error) => {
@@ -169,5 +174,7 @@ describe("evaluateDay", () => {
 
     expect(await run()).toEqual({ ok: false, error: expect.stringContaining(error) });
     expect(prisma.dayEvaluation.upsert).not.toHaveBeenCalled();
+    // 使えない回答でも、かかった料金は実際の額で残す。
+    expect(prisma.aiUsage.update.mock.calls[0][0].data.inputTokens).toBe(3000);
   });
 });
