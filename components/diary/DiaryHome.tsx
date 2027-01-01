@@ -79,6 +79,11 @@ export function DiaryHome({ initial, goals }: Props) {
 
   return (
     <div className="flex flex-col">
+      <p className="mb-6 text-center text-[15px] leading-7 tracking-wide text-zinc-300">
+        もし、俺が俺自身を100%コントロールできたら
+        <br />
+        どんな人生を送れる？
+      </p>
       <header className="mb-3 flex flex-col gap-5">
         <h1 className="text-center text-xl">{prettyDate(selected)}</h1>
         <WeekStrip
